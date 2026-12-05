@@ -225,6 +225,74 @@ for name, acc in learned_acc.items():
     print(f"{name + ' decoding':<20} ({STEPS} steps): {acc:.3f}   <- learned policy")
 print(f"oracle decoding ({STEPS} steps):      {oracle_acc:.3f}   <- upper bound for any commit policy")
 
+# ---------------------------------------------------------------- meaning-based evaluation
+# Exact token match gives 0 for synonyms ("storm" vs "hurricane"). BERTScore compares each filled
+# span to the original span using contextual embeddings, so close-in-meaning fills get partial credit.
+SEMANTIC_EVAL = True     # set False to skip (BERTScore downloads RoBERTa-large, ~1.4 GB, the first time)
+SPAN_CONTEXT = 3         # visible tokens kept on each side of every span when scoring it
+
+
+def span_texts(filled):
+    """Text of every masked run (plus SPAN_CONTEXT visible tokens on each side), in a fixed order,
+    so the i-th entry for any method lines up with the i-th entry for the original."""
+    m, f = mask.cpu(), filled.cpu()
+    out = []
+    for b in range(m.shape[0]):
+        row = m[b].tolist()
+        L, i = len(row), 0
+        while i < L:
+            if row[i]:
+                j = i
+                while j < L and row[j]:
+                    j += 1
+                lo, hi = max(0, i - SPAN_CONTEXT), min(L, j + SPAN_CONTEXT)
+                out.append(tok.decode(f[b, lo:hi].tolist()).strip())
+                i = j
+            else:
+                i += 1
+    return out
+
+
+def repetition_rate(filled):
+    """Share of masked positions whose token repeats the token right before it ("morning morning")."""
+    rep = (filled[:, 1:] == filled[:, :-1]) & mask[:, 1:]
+    return (rep.sum() / mask[:, 1:].sum()).item()
+
+
+x_oneshot = torch.where(mask, guess, targets)            # one-shot fill as a full sequence
+methods = {"one-shot": (x_oneshot, one_shot_acc),
+           "confidence": (x, iter_acc),
+           "edges-first": (x_edges, edges_acc)}
+for name in x_learned:
+    methods[name] = (x_learned[name], learned_acc[name])
+methods["oracle"] = (x_oracle, oracle_acc)
+
+bert_f1 = {}
+if SEMANTIC_EVAL:
+    try:
+        from bert_score import BERTScorer
+        bs_device = "cuda" if torch.cuda.is_available() else "cpu"   # BERTScore is unreliable on MPS
+        scorer = BERTScorer(lang="en", rescale_with_baseline=True, device=bs_device, batch_size=64)
+        refs = span_texts(targets)
+        print(f"\nBERTScore over {len(refs)} spans (+{SPAN_CONTEXT} context tokens each side) on {bs_device}...")
+        for name, (xf, _) in methods.items():
+            _, _, F1 = scorer.score(span_texts(xf), refs)
+            bert_f1[name] = F1.mean().item()
+        # floor: each original span compared with a different, unrelated original span
+        shuffled = refs[len(refs) // 2:] + refs[:len(refs) // 2]
+        _, _, F1 = scorer.score(shuffled, refs)
+        bert_f1["(floor: unrelated span)"] = F1.mean().item()
+    except ImportError:
+        print("\n[skipping BERTScore: run  pip install bert-score]")
+
+print(f"\n{'method':<26}{'exact match':>12}{'BERTScore F1':>14}{'repetition':>12}")
+for name, (xf, acc) in methods.items():
+    bs = f"{bert_f1[name]:.3f}" if name in bert_f1 else "-"
+    print(f"{name:<26}{acc:>12.3f}{bs:>14}{repetition_rate(xf):>12.3f}")
+if "(floor: unrelated span)" in bert_f1:
+    print(f"{'(floor: unrelated span)':<26}{'-':>12}{bert_f1['(floor: unrelated span)']:>14.3f}{'-':>12}")
+print(f"{'(original text)':<26}{'-':>12}{'-':>14}{repetition_rate(targets):>12.3f}")
+
 # ---------------------------------------------------------------- eyeball a few examples
 N_SHOW = 30           # how many examples to print
 show = slice(0, 96)      # first 96 tokens of each (includes the unmasked margin)
