@@ -115,4 +115,32 @@ print("\n=== validation AUROC ===")
 report("raw confidence", val["conf"].values)
 report("logistic regression", lr_val)
 report("MLP", mlp_val)
+
+
+# ---------------------------------------------------------------- calibration
+# Threshold / budget decoding uses the actual probabilities, not just their order, so they need to
+# be calibrated: of the blanks scored ~0.8, about 80% should really be correct.
+def calibration(name, probs, n_bins=10):
+    bins = np.minimum((probs * n_bins).astype(int), n_bins - 1)
+    print(f"\n  {name}")
+    print(f"    {'predicted':>10}{'actually correct':>18}{'rows':>10}")
+    ece = 0.0
+    for b in range(n_bins):
+        sel = bins == b
+        if not sel.any():
+            continue
+        pred, actual = probs[sel].mean(), yva[sel].mean()
+        ece += sel.mean() * abs(pred - actual)
+        print(f"    {pred:>10.2f}{actual:>18.2f}{sel.sum():>10,}")
+    print(f"    expected calibration error: {ece:.3f}  (0 = perfectly calibrated)")
+
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+
+print("\n=== calibration on validation rows (predicted P(correct) vs actual) ===")
+calibration("raw confidence", val["conf"].values)
+calibration("logistic regression", sigmoid(lr_val))
+calibration("MLP", sigmoid(mlp_val))
 print("\nNext: python sanity_check.py  (decodes the test split with the 'lr' and 'mlp' policies)")

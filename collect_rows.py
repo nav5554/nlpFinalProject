@@ -131,8 +131,7 @@ def decode_and_log(targets, mask, policy, split, window_idx):
             break
         conf, guess, margin, ent = predict(x)
         flipped, dconf, first, stable = tracker.update(guess, conf)
-        feats = compute_features(conf, margin, ent, still, flipped, dconf, first, stable,
-                                 step, STEPS, n_maskable)
+        feats = compute_features(conf, margin, ent, still, flipped, dconf, first, stable, n_maskable)
 
         b_idx, p_idx = still.nonzero(as_tuple=True)
         cols = {
