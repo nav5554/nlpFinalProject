@@ -1,0 +1,157 @@
+===== passage 0 (8 passes) =====
+... starter to do so since Derek Lowe (2005 – 2007). In that opening day start he pitched a complete game, four hit, shutout over the Giants and also hit his first career home run. [MISSING SENTENCE]
+  original:          He was the first pitcher to throw a shutout and hit a home run on opening day since Bob Lemon of the Cleveland Indians did so against the Chicago White Sox on April 14, 1953.
+  one-shot:          Hehawhaw,,,,,,,,,,,,,,,,,,,,,,,, the the the the the the the of the innings.
+  confidence         Hehawhaw recorded his 1,000th career strikeout on May, 11, 2013, making him the the youngest Dodgerger to reach the 1,000th of the season.
+  confidence+count   Hehaw struck 1,000th in his career career starts on Tuesday, when he struck outyanderager in 7 1/3 innings. It was his best start of the season.
+  lr+count           He Kershaw 1,000th career his first day start on May 14, 2013. Kershaw had just 11 strikeouts in total, which was the 10th most strikeouts of the season.
+  mlp_s0             Heinshawhaw,,,,,,,,,,,,,,,,,,,,,, and was the first,-th, of the season.
+  mlp_s0+count       He Kershaw struck, with a career-high (1,919 innings) striking out 12 of the Padres on April 1, which him the 10th most strikeouts of the season.
+
+===== passage 1 (8 passes) =====
+... Strong as the winner.
+Gore ran unsuccessfully for Governor of Massachusetts in 1807 and 1808 against a rising tide of Republicanism in the state, losing both times to moderate Republican James Sullivan. [MISSING SENTENCE]
+  original:          The Federalists gained control of the state legislature in 1808 in a backlash against Republican economic policies, but Gore was criticized for his failure to aggressively support state protests against the Embargo Act of 1807, which had a major negative effect on the state's large merchant fleet.
+  one-shot:          He
+ the the the the the the,,,,,,,, the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the election.
+  confidence         He
+made the state the seat of the Federalist,, which the state was to as H. H. H... He
+
+represented the winner of the Federalist vote in the presidential election,, winning no less than 50 percent of the the vote.
+  confidence+count   He
+
+ed for the Senate in 1808, where he successfully led Federalist efforts to prevent John Adams of a Federalist slate of electors. He also
+
+ed to win the primary election against Adams in the general election, but failed to win the the election.
+  lr+count           He
+ought the state House of Representatives, where he successfully led Federalist efforts to ensure the selection of an Adamsist slate of presidential electors. He also led to remove Senator John Quincy Adams from the seat, and only three electoral votes, not enough to won the election.
+  mlp_s0             He was chairman of the the the thels of the,,, and, and the Constitution of the United States. He was also chairman of the the the,, and, was one of the the themen of the, the, and the legislatures of the States.
+  mlp_s0+count       He
+
+Gore ran unsuccessfully for Lieutenant Governor of Massachusetts in 1807, and he was defeated by moderate Republican James Sullivan in the general election. The ran a successful campaign against the Republican takeover of the state, but he did not garner enough votes to won the election.
+
+===== passage 2 (8 passes) =====
+... occipital condyles of the skull and the atlas vertebra of the neck. As the skull is raised, the quadrate bone pushes forward and causes the lower jaw to protrude outward. [MISSING SENTENCE]
+  original:          Other stereospondyls probably also lifted their skulls, but they are not as well adapted for such movement.
+  one-shot:          The isor the the the the the the the the the the the the the.... Paleontologist
+  confidence         This flexorption is known to the rest of the family as temnospondylidae. Paleontologist
+  confidence+count   This flexorption is known to the rest of the family as temnospondylidae. Paleontologist
+  lr+count           Gerrothorax is thought to have used the lifting of its skull to feed in this motion. Paleontologist
+  mlp_s0             Theothorax is the result of the between the medial and the lateral part of the skull. Paleontologist
+  mlp_s0+count       Therothorax is also thought to lift its skull, through the use of its jaw muscles. Paleontologist
+
+===== passage 3 (8 passes) =====
+... which featured three music videos and a complete live performance of the band in Moscow. It remains their best-selling album to date, mostly due to the success of the single " Through Glass. "
+ [MISSING SENTENCE]
+  original:          In September 2005, lead singer Corey Taylor announced that Stone Sour would return with a second album.
+  one-shot:          On November,, Stone Stone Stone Stone Stone Stone the the the the on the album.
+  confidence         On January 22, 2006 Stone Sour released a statement about the studio version of the album.
+  confidence+count   On January 22, 2006 Stone Sour released a statement on the new version of the album.
+  lr+count           On January 22, 2006 Stone Sour drummer Dave announced that they began working on the album.
+  mlp_s0             On January 26, 2006 Stone told Stone Sour's website about the production of the album.
+  mlp_s0+count       On January 22, 2006 Stone Sour guitarist Dave Fortman released a tour of the album.
+
+===== passage 4 (8 passes) =====
+... month, and both rejoined the 2nd Battleship Division. On 1 May 1944, the sisters were transferred to Rear Admiral Matsuda Chiaki's reformed Fourth Carrier Division of the 3rd Fleet. [MISSING SENTENCE]
+  original:          The division's 634th Naval Air Group was formed that same day and conducted its first catapult launches in late June.
+  one-shot:          ,, the the the the the the the the the the the the the the the the the edit.
+  confidence         Operations [ edit ]
+
+Ise and part of the 4th Fleet on 1 May 1944.
+  confidence+count   The sisters were assigned to the new carrier squadron, Squadron, in order to prepare for the invasion of the Philippines.
+  lr+count           In October 1944, the sisters were transferred to the 4th of the Japanese plan for the defence of the Philippines.
+  mlp_s0             Operations [ edit ]
+
+
+ the 7th the rank of the the 7th the destroyer.
+  mlp_s0+count       Background [ edit edit ]
+
+Ise was part of Japanese plan for the defence of the Philippines.
+
+===== passage 5 (8 passes) =====
+.... Other temnospondyls, such as archegosaurids, developed long snouts and a close similarity to crocodiles, although they lacked the armor characteristic of the latter group. [MISSING SENTENCE]
+  original:          These temnospondyls included the largest known amphibian, the 9-m-long Prionosuchus of Brazil.
+  one-shot:          The the the the the the the the the,,,,,,,,,, the the the the the the edit.
+  confidence         The theological shape of of the large Tyrannosaurus of Eastern Europe was smaller, which was because of the the size of the animal.
+  confidence+count   The theodosaurus of Eastern Europe had a similar body shape to crocodiles, but lacked the armor and armor characteristic of crocodiles.
+  lr+count           The most common Stereospondyli, such as crocodiles, had long snouts and the armor characteristic of the latter.
+  mlp_s0             The theodods of these Europe included the large,,,,,,,,,,,,, and, respectively.
+  mlp_s0+count       The theodosaurus and theosaurus of Eastern Europe also aquatic temnospondyls, but they lacked the armor and features.
+
+===== passage 6 (8 passes) =====
+... sources on this period, much of Nerva's life has remained obscure. The most substantial surviving account of the reign of Nerva was written by the 3rd-century historian Cassius Dio. [MISSING SENTENCE]
+  original:          His Roman History, which spans nearly a millennium, from the arrival of Aeneas in Italy until the year 229, was composed more than one hundred years after Nerva had died.
+  one-shot:          The is is the the the the the the the the the the the the the the the the the the the the the the the the the the the the the of of Nerva.
+  confidence         The account of the life of Nerva is supplemented by the Epitome of Caesaribus by Aurelius Victor, which is the most comprehensive account of the life of Nerva.
+  confidence+count   The Histories, by the contemporary historian Cassius Dio is a biography of the by Casperius Aelianus, which is purported to describe the life of Nerva.
+  lr+count           The work is the Epitome deorum, by Aurelius Victor. The Ep of oforum is a comprehensive text, purported to be written of the life of Nerva.
+  mlp_s0             The collection of the works from the the, of the, by the author of of thethe, of the works, of,, is purported to describe the life of Nerva.
+  mlp_s0+count       The first is the Historia deaeum etae, by the contemporary historian Aurelius Victoriusius, a work which is supposed to account of the life of Nerva.
+
+===== passage 7 (8 passes) =====
+... Miri. Construction of the Bintulu airstrip was started in 1934 under the direction of C. W. Bailey, a Works and Building Inspector for the British Royal Air Force (RAF). [MISSING SENTENCE]
+  original:          All the airstrips were completed except for the Bintulu airstrip, where construction was discontinued in October 1938 due to financial reasons.
+  one-shot:          The the was was the the the the the the the the the the the the... the the theak on theakak when
+  confidence         The airstrip was built on Sarawak by Japanese on 24 December 1941. B.ulu airstrip was built on Sarawak when
+  confidence+count   The airstrip was built in Kuching, Oi. Construction of the B.ulu airstrip was imposed on Sarawak when
+  lr+count           The airstrip was completed in 1941 under the direction of C. W. Bailey, A. Construction of construction began on Sarawak when
+  mlp_s0             The airstriprip for the RAF was built by C. W. Bailey... The RAF was transferred to Sarakak when
+  mlp_s0+count       The airstrip was used by the British of the Japanese occupation, which began in 1941. The Japanese launched an attack on Sarawak when
+
+===== passage 8 (8 passes) =====
+... there, including rates of 58.5 mm (2.30 in) in an hour, and 402.5 mm (15.85 in) in 24 hours, the latter setting a record. [MISSING SENTENCE]
+  original:          One person died on Miyako-jima after being struck by flying glass.
+  one-shot:          The damage,,,,,,,, the the in the damage.
+  confidence         The damage was heaviest in South Korea, where there were two reports of damage.
+  confidence+count   The center of the typhoon, Miyagi prefecture, sustained heavy damage.
+  lr+count           In Japan 1,000 buildings were damaged, and damage resulted in two deaths.
+  mlp_s0             The damage was heaviest in Osaka,, Tokyo, Osaka,, and Tokyo.
+  mlp_s0+count       The damage was concentrated in low-lying areas, where the winds were widespread.
+
+===== passage 9 (8 passes) =====
+... a millennium. Estimates of the time span during which colossal heads were produced vary from 50 to 200 years. The San Lorenzo heads are believed to be the oldest, and are the most skillfully executed. [MISSING SENTENCE]
+  original:          All of the stone heads have been assigned to the Preclassic period of Mesoamerican chronology, generally to the Early Preclassic (1500 – 1000 BC), although the two Tres Zapotes heads and the La Cobata Head are attributed to the Middle Preclassic (1000 – 400 BC).
+  one-shot:          The San the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the
+
+
+
+ andec head.
+  confidence         The San Lorenzo the heads are known.
+
+.
+
+.
+
+.
+
+.
+
+.
+
+.
+
+.
+
+.
+
+.
+
+.
+
+.
+
+.
+
+
+
+
+and the
+.
+
+ and the
+.
+  confidence+count   The San Lorenzo theres head are believed to be the oldest, and are the most skill executed executed. The Ol ofec colossal heads are the to the, of the of thetoto theres head head of the theto theres head, of the the the Ol andec head.
+  lr+count           The San Lorenzo theres head are the the theres of of the of the theres ofof the San Lorenzo theres head are the most ft.. The Olmec colossal heads heads are the Olmec head head, the Olmec head and the Ol andec head.
+  mlp_s0             The heads of the heads are of the the the of the the of the of the the the of the the of the the the of the and the the the of the the the the the of the the the of the and the the the of the the the the the head of the head.
+  mlp_s0+count       The San Lorenzo heads are believed to be the oldest ones, and the Olmec heads, are the most skilled ones. . The proportions of a colossal head are estimated to equal to the average size of San Lorenzo head, which is equal to the average size of an Ol andec head.
+
