@@ -5,10 +5,15 @@ Sanity check for MDLM-OWT on WikiText-2.
 2. Takes windows of WikiText-2 test text, randomly masks 15% of tokens.
 3. Fills them several ways on the SAME masks:
      - one-shot: every mask filled from a single forward pass
-     - iterative decoding over STEPS steps with different commit policies:
+     - iterative decoding over STEPS passes with different commit policies:
        confidence, edges-first (heuristic), oracle (upper bound), and the learned
        policies lr / mlp if policies/lr.pt / policies/mlp.pt exist (train_policies.py)
-4. Prints accuracy and examples so you can eyeball the fills.
+     - adaptive decoding (the number of commits per pass is decided by the policy):
+         threshold: commit every masked position whose P(correct) >= a cutoff
+         budget:    commit the most likely positions while the expected number of
+                    mistakes in this pass, sum of (1 - P(correct)), stays under a budget
+       swept over several cutoffs / budgets, reporting average passes (= speed)
+4. Prints accuracy, BERTScore, repetition, passes and time, then examples.
 
 Run:  python sanity_check.py
 """
@@ -16,6 +21,7 @@ Run:  python sanity_check.py
 import os
 import random
 import re
+import time
 
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")  # CPU fallback for any op MPS lacks
 
@@ -28,13 +34,20 @@ from features import StepTracker, compute_features, load_scorer, predict_full, s
 MODEL_NAME = "./mdlm-local"   # your locally patched copy (Mac-compatible)
 MASK_ID = 50257          # GPT-2 vocab is 50257 tokens; MDLM adds [MASK] as id 50257
 WINDOW = 256             # tokens of context per example (model was trained on 1024)
-N_EXAMPLES = 300
+N_EXAMPLES = 100      # 100 for quick runs; use 300 for final numbers
 MASK_RATIO = 0.5
 MASKING = "span"         # "span" = contiguous masked runs, "random" = independent per-token coin flips
 MEAN_SPAN = 5            # average span length in tokens (span masking only)
 MARGIN = 16              # first/last MARGIN tokens of each window are never masked (context on both sides)
-STEPS = 32              # decoding steps (learned policies were trained on 32-step rollouts)
+STEPS = 32              # passes for fixed-budget decoding (learned policies were trained on 32-pass rollouts)
 SEED = 0
+
+# adaptive decoding sweep (set ADAPTIVE = False to skip; each setting is one more full decode)
+ADAPTIVE = True
+ADAPTIVE_POLICIES = ["confidence", "mlp"]     # add "lr" to compare it too
+THRESHOLDS = [0.8, 0.7, 0.5]             # commit every position with P(correct) >= cutoff
+BUDGETS = [0.25, 0.5, 1.0, 2.0]               # commit while expected mistakes this pass <= budget
+MAX_PASSES = 128                              # safety cap: on the last pass everything left is committed
 
 random.seed(SEED)
 torch.manual_seed(SEED)
@@ -151,6 +164,7 @@ print(f"masked tokens: {mask.sum().item()} across {N_EXAMPLES} windows of {WINDO
 # ---------------------------------------------------------------- one-shot
 _, guess, _, _ = predict(x_masked)
 one_shot_acc = (guess[mask] == targets[mask]).float().mean().item()
+print(f"\n[one-shot: 1 pass]  exact {one_shot_acc:.3f}")
 
 # ---------------------------------------------------------------- iterative decoding
 def dist_to_known(still):
@@ -165,65 +179,198 @@ def dist_to_known(still):
     return torch.minimum(pos - left, right - pos)
 
 
-def decode(x_masked, policy):
-    """Fill all masks over STEPS steps, committing k tokens per step.
-    policy = "confidence": commit the k most confident guesses (the standard baseline)
-    policy = "oracle":     commit correct guesses first (uses the answer key -> upper bound)
-    policy = "edges":      commit blanks closest to known text first (spans fill from the edges inward),
-                           confidence breaks ties  (hand-written heuristic baseline)
-    policy = "lr" / "mlp": commit the guesses the learned policy scores as most likely correct"""
+def commit_probability(policy, conf, guess, still, feats):
+    """Each masked position's estimated P(current guess is correct), [B, L].
+    confidence: the model's own top-1 probability. lr / mlp: the learned policy (sigmoid of its logit).
+    oracle: 1 for correct guesses, ~0 for wrong ones (a tiny confidence term breaks ties)."""
+    if policy == "confidence":
+        return conf
+    if policy == "oracle":
+        return (guess == targets).float() + 1e-3 * conf
+    if policy in SCORERS:
+        p = torch.zeros_like(conf)
+        p[still] = torch.sigmoid(SCORERS[policy](stack_features(feats, still)).float())
+        return p
+    raise ValueError(f"no probability for policy {policy}")
+
+
+def decode(x_masked, policy, mode="fixed", threshold=None, budget=None):
+    """Fill all masks. Returns (filled x [B, L], passes per window [B]).
+
+    policy = "confidence": the model's own confidence (the standard baseline)
+    policy = "oracle":     correct guesses first (uses the answer key -> upper bound)
+    policy = "edges":      blanks closest to known text first, confidence breaks ties (fixed mode only)
+    policy = "lr" / "mlp": the learned policy's P(correct)
+
+    mode = "fixed":     STEPS passes, commit k = ceil(remaining / passes left) top-scoring blanks per pass
+    mode = "threshold": commit every blank with P(correct) >= threshold
+    mode = "budget":    commit the highest-P blanks while sum of (1 - P) over them stays <= budget
+    In the adaptive modes every window commits at least 1 blank per pass (so it never stalls), stops
+    as soon as it is full, and commits everything left on pass MAX_PASSES."""
     x = x_masked.clone()
+    B, L = x.shape
     tracker = StepTracker()
-    n_maskable = x.shape[1] - 2 * MARGIN
-    for step in range(STEPS):
+    n_maskable = L - 2 * MARGIN
+    passes = torch.zeros(B, dtype=torch.long, device=x.device)
+    rows = torch.arange(B, device=x.device)
+    n_passes = STEPS if mode == "fixed" else MAX_PASSES
+    for step in range(n_passes):
         still = x == MASK_ID
-        if not still.any():
+        active = still.any(1)
+        if not active.any():
             break
-        conf, guess, margin, ent = predict(x)
+        passes += active.long()
+
+        # forward pass only on windows that still have masks (finished windows cost nothing)
+        conf = torch.zeros(B, L, device=x.device)
+        margin = torch.zeros_like(conf)
+        ent = torch.zeros_like(conf)
+        guess = x.clone()
+        c, g, m, e = predict(x[active])
+        conf[active], guess[active], margin[active], ent[active] = c, g, m, e
         flipped, dconf, first, stable = tracker.update(guess, conf)
-        score = conf.clone()
-        if policy == "oracle":
-            correct = (guess == targets) & still
-            score = score + 10.0 * correct.float()    # any correct guess outranks every wrong one
-        elif policy == "edges":
-            d = dist_to_known(still).float()
-            score = -10.0 * d + conf                  # nearest-to-known first; conf (0..1) only breaks ties
-        elif policy in SCORERS:
-            feats = compute_features(conf, margin, ent, still, flipped, dconf, first, stable,
-                                     step, STEPS, n_maskable)
-            score = torch.full_like(conf, -1e9)
-            score[still] = SCORERS[policy](stack_features(feats, still)).float()
-        score = score.masked_fill(~still, -1e9)       # only consider masked positions (very low so any masked score wins)
-        for b in range(x.shape[0]):
-            n_left = still[b].sum().item()
-            if n_left == 0:
-                continue
-            k = -(-n_left // (STEPS - step))           # ceil: spread remaining evenly over steps
-            top = score[b].topk(k).indices
-            x[b, top] = guess[b, top]
-    return x
+        feats = (compute_features(conf, margin, ent, still, flipped, dconf, first, stable, n_maskable)
+                 if policy in SCORERS else None)
+
+        if mode == "fixed":
+            if policy == "edges":
+                score = -10.0 * dist_to_known(still).float() + conf   # nearest-to-known first
+            else:
+                score = commit_probability(policy, conf, guess, still, feats)
+            score = score.masked_fill(~still, -1e9)
+            for b in range(B):
+                n_left = still[b].sum().item()
+                if n_left == 0:
+                    continue
+                k = -(-n_left // (STEPS - step))           # ceil: spread remaining evenly over passes
+                top = score[b].topk(k).indices
+                x[b, top] = guess[b, top]
+            continue
+
+        p = commit_probability(policy, conf, guess, still, feats).masked_fill(~still, -1.0)
+        if step == MAX_PASSES - 1:
+            commit = still.clone()                         # safety cap reached: commit everything left
+        elif mode == "threshold":
+            commit = still & (p >= threshold)
+        elif mode == "budget":
+            sp, order = p.sort(dim=1, descending=True)     # masked blanks first, most likely first
+            expected_mistakes = (1 - sp.clamp(min=0)).cumsum(1)
+            commit = torch.zeros_like(still)
+            commit.scatter_(1, order, expected_mistakes <= budget)
+            commit &= still
+        else:
+            raise ValueError(f"unknown mode {mode}")
+        best = p.argmax(1)                                 # always commit at least the single best blank
+        commit[rows, best] |= still[rows, best]
+        x[commit] = guess[commit]
+    return x, passes
 
 
-x = decode(x_masked, "confidence")
-iter_acc = (x[mask] == targets[mask]).float().mean().item()
+def run(label, policy, **kw):
+    """Decode, time it, and return (filled, exact-match accuracy, average passes, seconds)."""
+    if device == "cuda":
+        torch.cuda.synchronize()
+    t0 = time.time()
+    xf, passes = decode(x_masked, policy, **kw)
+    if device == "cuda":
+        torch.cuda.synchronize()
+    secs = time.time() - t0
+    acc = (xf[mask] == targets[mask]).float().mean().item()
+    avg = passes.float().mean().item()
+    print(f"  {label:<24} exact {acc:.3f}   avg passes {avg:5.1f}   {secs:6.1f}s")
+    return xf, acc, avg, secs
 
-x_oracle = decode(x_masked, "oracle")
-oracle_acc = (x_oracle[mask] == targets[mask]).float().mean().item()
 
-x_edges = decode(x_masked, "edges")
-edges_acc = (x_edges[mask] == targets[mask]).float().mean().item()
-
-x_learned, learned_acc = {}, {}
+print(f"\n[fixed: {STEPS} passes]")
+results = {}                                 # name -> (filled x, exact match, avg passes, seconds)
+results["confidence"] = run("confidence", "confidence")
+results["edges-first"] = run("edges-first", "edges")
 for name in SCORERS:
-    x_learned[name] = decode(x_masked, name)
-    learned_acc[name] = (x_learned[name][mask] == targets[mask]).float().mean().item()
+    results[name] = run(name, name)
+results["oracle"] = run("oracle", "oracle")
 
-print(f"\none-shot accuracy:                 {one_shot_acc:.3f}")
-print(f"confidence decoding ({STEPS} steps):  {iter_acc:.3f}")
-print(f"edges-first decoding ({STEPS} steps): {edges_acc:.3f}   <- heuristic: fill spans from the edges inward")
-for name, acc in learned_acc.items():
-    print(f"{name + ' decoding':<20} ({STEPS} steps): {acc:.3f}   <- learned policy")
-print(f"oracle decoding ({STEPS} steps):      {oracle_acc:.3f}   <- upper bound for any commit policy")
+if ADAPTIVE:
+    pols = [p for p in ADAPTIVE_POLICIES if p == "confidence" or p in SCORERS]
+    print(f"\n[adaptive: policies {pols}, cap {MAX_PASSES} passes]")
+    for pol in pols:
+        for t in THRESHOLDS:
+            results[f"{pol} thr={t}"] = run(f"{pol} thr={t}", pol, mode="threshold", threshold=t)
+        for bud in BUDGETS:
+            results[f"{pol} budget={bud}"] = run(f"{pol} budget={bud}", pol, mode="budget", budget=bud)
+    # unforced oracle: commits every correct guess each pass -> fewest passes any policy could need
+    # without ever committing a wrong token (when nothing is correct it commits the most confident one)
+    results["oracle (adaptive)"] = run("oracle (adaptive)", "oracle", mode="threshold", threshold=1.0)
+
+x = results["confidence"][0]
+x_edges = results["edges-first"][0]
+x_oracle = results["oracle"][0]
+x_learned = {name: results[name][0] for name in SCORERS}
+
+# ---------------------------------------------------------------- meaning-based evaluation
+# Exact token match gives 0 for synonyms ("storm" vs "hurricane"). BERTScore compares each filled
+# span to the original span using contextual embeddings, so close-in-meaning fills get partial credit.
+SEMANTIC_EVAL = True     # set False to skip (BERTScore downloads RoBERTa-large, ~1.4 GB, the first time)
+SPAN_CONTEXT = 3         # visible tokens kept on each side of every span when scoring it
+
+
+def span_texts(filled):
+    """Text of every masked run (plus SPAN_CONTEXT visible tokens on each side), in a fixed order,
+    so the i-th entry for any method lines up with the i-th entry for the original."""
+    m, f = mask.cpu(), filled.cpu()
+    out = []
+    for b in range(m.shape[0]):
+        row = m[b].tolist()
+        L, i = len(row), 0
+        while i < L:
+            if row[i]:
+                j = i
+                while j < L and row[j]:
+                    j += 1
+                lo, hi = max(0, i - SPAN_CONTEXT), min(L, j + SPAN_CONTEXT)
+                out.append(tok.decode(f[b, lo:hi].tolist()).strip())
+                i = j
+            else:
+                i += 1
+    return out
+
+
+def repetition_rate(filled):
+    """Share of masked positions whose token repeats the token right before it ("morning morning")."""
+    rep = (filled[:, 1:] == filled[:, :-1]) & mask[:, 1:]
+    return (rep.sum() / mask[:, 1:].sum()).item()
+
+
+x_oneshot = torch.where(mask, guess, targets)            # one-shot fill as a full sequence
+methods = {"one-shot": (x_oneshot, one_shot_acc, 1.0, None)}
+methods.update(results)
+
+bert_f1 = {}
+if SEMANTIC_EVAL:
+    try:
+        from bert_score import BERTScorer
+        bs_device = "cuda" if torch.cuda.is_available() else "cpu"   # BERTScore is unreliable on MPS
+        scorer = BERTScorer(lang="en", rescale_with_baseline=True, device=bs_device, batch_size=64)
+        refs = span_texts(targets)
+        print(f"\nBERTScore over {len(refs)} spans (+{SPAN_CONTEXT} context tokens each side) on {bs_device}...")
+        for name, (xf, *_) in methods.items():
+            _, _, F1 = scorer.score(span_texts(xf), refs)
+            bert_f1[name] = F1.mean().item()
+        # floor: each original span compared with a different, unrelated original span
+        shuffled = refs[len(refs) // 2:] + refs[:len(refs) // 2]
+        _, _, F1 = scorer.score(shuffled, refs)
+        bert_f1["(floor: unrelated span)"] = F1.mean().item()
+    except ImportError:
+        print("\n[skipping BERTScore: run  pip install bert-score]")
+
+print(f"\n{'method':<26}{'passes':>8}{'exact match':>13}{'BERTScore F1':>14}{'repetition':>12}{'seconds':>9}")
+for name, (xf, acc, avg_passes, secs) in methods.items():
+    bs = f"{bert_f1[name]:.3f}" if name in bert_f1 else "-"
+    sec = f"{secs:.1f}" if secs is not None else "-"
+    print(f"{name:<26}{avg_passes:>8.1f}{acc:>13.3f}{bs:>14}{repetition_rate(xf):>12.3f}{sec:>9}")
+if "(floor: unrelated span)" in bert_f1:
+    print(f"{'(floor: unrelated span)':<26}{'-':>8}{'-':>13}{bert_f1['(floor: unrelated span)']:>14.3f}{'-':>12}{'-':>9}")
+print(f"{'(original text)':<26}{'-':>8}{'-':>13}{'-':>14}{repetition_rate(targets):>12.3f}{'-':>9}")
+print("passes = average forward passes per window (one-shot = 1); fewer passes = faster decoding")
 
 # ---------------------------------------------------------------- eyeball a few examples
 N_SHOW = 30           # how many examples to print

@@ -19,8 +19,11 @@ FEATURES = [
     # span structure
     "dist_known", "run_len", "left_masked", "right_masked", "left_conf", "right_conf",
     # relative to this step
-    "conf_rank", "conf_minus_mean", "frac_masked", "step_frac",
+    "conf_rank", "conf_minus_mean", "frac_masked",
 ]
+# (step_frac = step / total steps was dropped: it only means something when the number of passes
+#  is fixed in advance, which is not true for threshold / error-budget decoding. frac_masked
+#  carries the same "how far along are we" information under any decoding rule.)
 
 
 # ---------------------------------------------------------------- forward pass
@@ -104,8 +107,7 @@ def conf_rank(conf, still):
     return r / (n_masked - 1).clamp(min=1).float()
 
 
-def compute_features(conf, margin, ent, still, flipped, dconf, first, stable,
-                     step, n_steps, n_maskable):
+def compute_features(conf, margin, ent, still, flipped, dconf, first, stable, n_maskable):
     """All features as a dict of [B, L] tensors (only masked positions are meaningful)."""
     B, L = conf.shape
     dist, run_len, lm, rm = span_features(still)
@@ -132,7 +134,6 @@ def compute_features(conf, margin, ent, still, flipped, dconf, first, stable,
         "conf_rank": conf_rank(conf, still),
         "conf_minus_mean": conf - conf_mean,
         "frac_masked": (n_masked.float() / n_maskable).expand(B, L),
-        "step_frac": torch.full_like(conf, step / n_steps),
     }
 
 
@@ -161,7 +162,8 @@ def load_scorer(path, device):
     """Load a saved policy (lr.pt or mlp.pt) as a function: [N, F] features -> [N] scores.
     Higher score = more likely correct. Both files store the feature mean/std used in training."""
     ckpt = torch.load(path, map_location=device)
-    assert ckpt["features"] == FEATURES, "feature list changed since this policy was trained"
+    assert ckpt["features"] == FEATURES, (
+        f"{path} was trained with a different feature list; rerun collect_rows.py then train_policies.py")
     mean = ckpt["mean"].to(device)
     std = ckpt["std"].to(device)
     if ckpt["kind"] == "lr":

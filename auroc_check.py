@@ -18,7 +18,7 @@ CONF = ["conf"]
 CONF_PLUS = ["conf", "margin", "entropy"]
 STABILITY = ["flipped", "steps_stable", "dconf", "first_step"]
 SPAN = ["dist_known", "run_len", "left_masked", "right_masked", "left_conf", "right_conf"]
-RELATIVE = ["conf_rank", "conf_minus_mean", "frac_masked", "step_frac"]
+RELATIVE = ["conf_rank", "conf_minus_mean", "frac_masked"]
 ALL = CONF_PLUS + STABILITY + SPAN + RELATIVE
 
 train = pd.read_parquet("data/rows_train.parquet")
@@ -72,8 +72,8 @@ groups = {
     "deep inside (dist_known >= 4)": val.dist_known >= 4,
     "confidence rollouts": val.policy == "confidence",
     "random rollouts": val.policy == "random",
-    "early steps (step_frac < 0.5)": val.step_frac < 0.5,
-    "late steps (step_frac >= 0.5)": val.step_frac >= 0.5,
+    "early (over half still masked)": val.frac_masked > 0.5,
+    "late (half or less still masked)": val.frac_masked <= 0.5,
 }
 for name, sel in groups.items():
     sub = val[sel]
@@ -91,7 +91,7 @@ for c, w in sorted(zip(cols_all, coefs), key=lambda t: -abs(t[1])):
 # ---------------------------------------------------------------- 5. within-step AUROC
 # Commit decisions only compare blanks in the SAME window at the SAME step. Pooled AUROC also
 # compares rows across steps/windows, so features that are constant within a step
-# (frac_masked, step_frac) can raise it without changing which tokens get picked.
+# (frac_masked) can raise it without changing which tokens get picked.
 # Within-step AUROC = AUROC computed separately per (policy, window, step), then averaged.
 def within_step_auroc(df, scores):
     df = df.assign(_score=scores)
