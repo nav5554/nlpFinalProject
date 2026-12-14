@@ -1,0 +1,5 @@
+method,comparison,method_repeats,comparison_repeats,method_alone_avoids,comparison_alone_avoids,both_repeat,neither_repeats,difference_pp,low95_pp,high95_pp
+confidence_counts,confidence_plain,43,75,42,10,33,43,-25.0,-34.400655737704916,-15.447005021520805
+mlp_counts,confidence_plain,26,75,56,7,19,46,-38.28125,-47.72727272727273,-29.032258064516128
+mlp_counts,confidence_counts,26,43,30,13,13,72,-13.28125,-23.141693616001916,-3.053435114503817
+mlp_counts,lr_counts,26,36,24,14,12,78,-7.8125,-17.05426356589147,1.5748031496062993

@@ -1,0 +1,28 @@
+[
+  {
+    "selection": "First passage that went from at least eight repeated triples to zero",
+    "window_start": 3655,
+    "article": 1,
+    "left_context": ".\nA second favourite epithet of Chinese critics is that of \" poet sage \" (詩聖 shī shèng), a counterpart to the philosophical sage, Confucius.",
+    "missing_tokens": 42,
+    "right_context": " These concerns are continuously articulated in poems on the lives of both soldiers and civilians produced by Du Fu throughout his life.\nAlthough Du Fu's frequent references to his own difficulties can give the impression of an",
+    "reference": "One of the earliest surviving works, The Song of the Wagons (from around 750), gives voice to the sufferings of a conscript soldier in the imperial army and a clear-sighted consciousness of suffering.",
+    "confidence": "Du Fu's political views are based on,,,,,,,,,,,,,,,,,,, including,, and,, and the rest of his life.",
+    "count_rule": "Du Fu's political views were based on emotion rather than political calculation: his prescriptions have beenrased as, \" his compassion and, in particular, his concern for the moralness of and others.",
+    "repeats_before": 17,
+    "repeats_after": 0
+  },
+  {
+    "selection": "Largest increase in repeated triples",
+    "window_start": 55691,
+    "article": 11,
+    "left_context": " in the Triassic. More importantly, Watson began using the term Labyrinthodontia to refer to these groups. The name Temnospondyli was rarely used in the decades that followed.",
+    "missing_tokens": 39,
+    "right_context": " His classification of labyrinthodonts was based heavily on characteristics of the skull rather than the vertebrae.\nAmerican paleontologist Alfred Romer brought the name Temnospondyli back",
+    "reference": "Swedish paleontologist Gunnar Säve-Söderbergh removed embolomeres from the group, narrowing its scope to rhachitomes and stereospondyls.",
+    "confidence": "ääve- Söödermann used the name Labyrinthodontia in a strict sense (sensu stricto) to refer to these groups including Labyrinthodonti.",
+    "count_rule": "äve-S. Söderbergh used the name Labyrinthodontia säve-S. Söderbergh, began using the name Labyrinthodontia.",
+    "repeats_before": 1,
+    "repeats_after": 12
+  }
+]

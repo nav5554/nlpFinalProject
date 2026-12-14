@@ -1,0 +1,59 @@
+device: mps
+train rows: 80,236   val rows: 19,466
+
+[logistic regression]
+  saved policies/lr.pt
+
+[MLP]
+  epoch 1: train loss 0.5211   val pooled AUROC 0.4801
+  epoch 2: train loss 0.2745   val pooled AUROC 0.4998
+  epoch 3: train loss 0.2038   val pooled AUROC 0.5833
+  epoch 4: train loss 0.1904   val pooled AUROC 0.6457
+  epoch 5: train loss 0.1824   val pooled AUROC 0.6754
+  epoch 6: train loss 0.1781   val pooled AUROC 0.6915
+  epoch 7: train loss 0.1753   val pooled AUROC 0.6968
+  epoch 8: train loss 0.1734   val pooled AUROC 0.7049
+  saved policies/mlp.pt (best val pooled AUROC 0.7049)
+
+=== validation AUROC ===
+  raw confidence         pooled AUROC 0.4723   within-step AUROC 0.5749
+  logistic regression    pooled AUROC 0.6909   within-step AUROC 0.6541
+  MLP                    pooled AUROC 0.7049   within-step AUROC 0.6770
+
+=== calibration on validation rows (predicted P(correct) vs actual) ===
+
+  raw confidence
+     predicted  actually correct      rows
+          0.07              0.06     7,646
+          0.14              0.03     3,339
+          0.25              0.03     1,413
+          0.35              0.02     1,054
+          0.45              0.03       817
+          0.55              0.02       610
+          0.65              0.03       567
+          0.75              0.05       600
+          0.86              0.05       743
+          0.97              0.05     2,677
+    expected calibration error: 0.287  (0 = perfectly calibrated)
+
+  logistic regression
+     predicted  actually correct      rows
+          0.04              0.04    18,237
+          0.13              0.10     1,009
+          0.24              0.20       121
+          0.35              0.31        59
+          0.45              0.77        22
+          0.55              0.80        10
+          0.64              0.75         8
+    expected calibration error: 0.003  (0 = perfectly calibrated)
+
+  MLP
+     predicted  actually correct      rows
+          0.04              0.04    18,712
+          0.13              0.08       545
+          0.24              0.31       121
+          0.33              0.38        76
+          0.43              0.83        12
+    expected calibration error: 0.002  (0 = perfectly calibrated)
+
+Next: python sanity_check.py  (decodes the test split with the 'lr' and 'mlp' policies)

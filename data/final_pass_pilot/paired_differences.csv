@@ -1,0 +1,25 @@
+version,setting,policy,compared_to,delta_pp,low95,high95
+milestone,fixed 32,mlp,confidence,0.653,-0.168,1.325
+milestone,fixed 32,mlp,lr,-0.854,-1.834,0.045
+milestone,fixed 32,mlp,one_shot,-4.119,-4.997,-3.252
+milestone,fixed 32,wide,confidence,1.306,0.608,2.093
+milestone,fixed 32,wide,lr,-0.201,-1.107,0.659
+milestone,fixed 32,wide,one_shot,-3.466,-4.271,-2.514
+milestone,fixed 2,mlp,confidence,-0.804,-1.455,-0.051
+milestone,fixed 2,mlp,lr,-0.653,-1.516,0.1
+milestone,fixed 2,mlp,one_shot,-1.256,-1.855,-0.652
+milestone,fixed 4,mlp,confidence,1.256,0.352,2.098
+milestone,fixed 4,mlp,lr,-0.201,-1.074,0.626
+milestone,fixed 4,mlp,one_shot,-1.005,-1.993,0.0
+milestone,fixed 8,mlp,confidence,2.26,1.144,3.352
+milestone,fixed 8,mlp,lr,0.251,-0.553,1.028
+milestone,fixed 8,mlp,one_shot,-1.607,-2.71,-0.556
+december,fixed 8,mlp,confidence,1.808,0.854,2.676
+december,fixed 8,mlp,lr,0.251,-0.665,1.137
+december,fixed 8,mlp,one_shot,-2.059,-2.857,-1.312
+december,budget 6.0,mlp,confidence,1.657,0.765,2.486
+december,budget 6.0,mlp,lr,-0.402,-1.528,0.655
+december,budget 6.0,mlp,one_shot,-1.657,-2.619,-0.526
+december,threshold 0.5,mlp,confidence,1.356,0.11,2.685
+december,threshold 0.5,mlp,lr,0.502,-0.577,1.658
+december,threshold 0.5,mlp,one_shot,-3.566,-4.871,-2.15

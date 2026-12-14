@@ -1,0 +1,28 @@
+{
+ "selected": "confidence_counts",
+ "qualified_validation": [
+  "confidence_plain",
+  "confidence_near",
+  "confidence_distinct",
+  "confidence_counts",
+  "product_near",
+  "mlp_near",
+  "lr_near",
+  "confidence_adjacent",
+  "confidence_spacing"
+ ],
+ "test_methods": [
+  "confidence_plain",
+  "confidence_counts",
+  "confidence_spacing",
+  "confidence_adjacent",
+  "mlp_plain",
+  "lr_plain",
+  "mlp_counts"
+ ],
+ "run_sha256": "0e50465b55b326bc6a4604d418f67128410d7c8a120dcaaa7d9e90d3580e61ad",
+ "protocol_sha256": "cdcb98a0c290d6182ccd1831a5f0644115cad30f834f90e265052e9570c6e148",
+ "manifest_sha256": "7b33f2e1ef651818b782d1d56b0c3e2faf21641ba2e35efbe40838a2fbb53803",
+ "evaluation_sha256": "f554d10016e7f47f37fd020f403aafd7a1e15d334aa24d4c8980a407f4434745",
+ "dev_table_sha256": "767710bd03557a85aa5ca9df6e158146286d289dd65a0a0ad39e21e9d89b97e7"
+}

@@ -1,0 +1,35 @@
+> Historical planning notes from the validation pilot. See the [handoff](../../HANDOFF.md) for completed experiments and open questions.
+
+# When to Remove the Mask
+
+## Research question
+
+When a frozen masked diffusion language model fills in a whole missing sentence, how do confidence-first decoding and learned rules for choosing which guesses to commit compare in original-token recovery and repetition as the number of unmasking passes changes?
+
+The input is a passage whose middle sentence has been replaced by one mask per original token, with visible text on both sides. On each pass the frozen model proposes one token per blank. The decoder chooses which proposals become permanent context for the next pass. The MLP scores each proposal using confidence, the margin over the next guess, uncertainty, changes across passes, neighboring masks and their confidence, and its position relative to the remaining gap. During training its label is one if the frozen model’s current guess matches the original token there. The output is a completed sentence of the known length. A second decision controls how many guesses to commit on each pass.
+
+## Where the submitted project stands
+
+The TA specifically asked what the MLP sees, whether the team could explain a negative result, and whether sentence infill would be a more revealing task. The four-page submitted milestone already reported random-mask, multi-span, and whole-sentence experiments. For 48 whole sentences, its 32-pass wide MLP recovered 104 of 1,991 tokens, versus 78 for confidence, 108 for logistic regression and 173 for one-shot (one pass). It proposed adaptive commitment and plotting accuracy against passes. It also mentioned several possible extensions, including ranking losses and training on the decoder’s own trajectories. The adaptive comparison most directly tests its stated explanation.
+
+[December code](https://github.com/nav5554/nlpFinalProject/commit/37aec2cba3bcb56fa8ddb34ef5aa94b894f8f911)
+
+## Findings to build on
+
+At eight fixed passes, the milestone MLP (64 units per hidden layer) recovered 141 tokens, confidence 96 and logistic regression 136. The paired MLP advantage over confidence is 2.26 percentage points (95% article-bootstrap interval +1.14 to +3.35). Against logistic regression the difference is +0.25 points (−0.55 to +1.03). At two passes confidence led the MLP by 16 tokens. The apparent advantage over confidence depends on the available passes.
+
+One-shot recovered 173 tokens and produced 1,586 identical adjacent pairs out of 1,943. The reference sentences had zero such pairs. For the first sentence in the saved manifest, the original described a storm's location. One-shot repeated “tropical” through much of the gap. The December fixed-eight MLP produced “the depression was named Tropical Depression” and then invented names. Repetition and factual recovery capture different failure modes. Report both. For evaluation, score only the originally missing tokens.
+
+The December decoder removes the feature representing progress through a known budget, and can commit tokens above a probability threshold or up to an expected number of mistakes per pass. We refit its default 64-unit MLP and logistic regression on the original sentence rows. With a budget of six estimated mistakes per pass, logistic regression recovered 148 tokens in 7.23 passes on average and the MLP recovered 140 in 7.38. At eight fixed passes the corresponding counts were 127 and 132. Compare actual pass counts whenever the schedule is adaptive. The raw model confidence had a 0.287 binned calibration error on tuning rows, compared with 0.003 for logistic regression and 0.002 for the MLP. Most learned scores were low. At a cutoff of 0.5 the MLP took 41.48 passes on average, exactly one pass per missing token on every sentence. Raw confidence at the same cutoff took 20.12 passes. A shared probability cutoff can nearly double the compute spent on the same inputs.
+
+## Experiments for the final report
+
+1. **Lock the task and operating points on validation.** Keep the 170M model, whole interior sentence, 256-token windows, known gap length, and the 16-feature scorer throughout the final comparison. Use one-shot plus confidence, logistic regression and the MLP at 2, 4, 8 and 32 fixed passes. Fix one matched comparison (eight passes is informative on validation). Keep the wider model as a milestone ablation. Treat 32-pass training with other inference budgets as an explicit transfer condition.
+2. **Test whether adaptive commitment earns its extra complexity.** Select one expected-error setting per method on tuning passages to target approximately eight mean passes. Freeze the settings and record actual mean, median and 90th-percentile passes on evaluation. Include confidence with a monotone calibration fit on training data, preserving raw confidence as the tie breaker. That comparison asks whether learning new ranking features adds anything beyond rescaling confidence. Use the identical probability threshold as a diagnostic only.
+3. **Freeze a fresh sentence evaluation before computing its scores.** Target about 100 nonoverlapping sentences from as many WikiText-2 test articles as the eligibility rule allows. Save article IDs, windows, masks, split/revision and digest. The team has already viewed multi-span results on WikiText-2 test. Reconstruct the evaluated windows and exclude overlaps where possible, document residual exposure, and report the actual number of independent articles. Keep the December validation pilot separate. Run all methods on the identical manifest. Use paired article-bootstrap intervals for the two primary comparisons, MLP minus confidence and MLP minus logistic regression, and two or three scorer-training seeds if compute allows.
+4. **Explain the outputs.** In the main figure put mean unmasking passes on the horizontal axis. Show masked-token exact recovery and within-gap adjacent repetition in separate panels. Include one actual input with the left and right context, the original missing sentence, one-shot and two iterative fills. Show one success and one failure using a stated selection rule. A secondary gap-only semantic comparison or a small blinded human judgment can assess meaning if time permits. The December BERTScore default includes visible reference words on both sides. Exclude those shared words for the primary semantic analysis. The greedy answer-key oracle is a diagnostic. Its fixed schedule fills its quota with wrong guesses when necessary.
+5. **Write to the evidence.** A credible result may be that both learned scorers improve upon raw confidence at some budgets, logistic regression matches the MLP, and one-shot scores highest for exact tokens while producing severe repetition. The bounded experiment tests all three claims. If time is tight, finish the single held-out comparison, figure and examples before trying new losses or a larger base model.
+
+
+
+[Course schedule](https://www.cs.columbia.edu/~johnhew/coms4705/)

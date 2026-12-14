@@ -1,0 +1,18 @@
+Using the latest cached version of the dataset since Salesforce/wikitext couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'wikitext-2-raw-v1' at $HOME/.cache/huggingface/datasets/Salesforce___wikitext/wikitext-2-raw-v1/0.0.0/b08601e04326c79dfdd32d625aee71d232d685c3 (last modified on Sun Nov 22 23:19:26 2026).
+{
+  "split": "test",
+  "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+  "seed": 4705,
+  "digest": "7704c6cdf2146ee94e5400ecdb138ff0b163d03b1511184fac3b472b11d9835a",
+  "clean_tokens": 266099,
+  "available_candidates": 870,
+  "sentences": 128,
+  "articles": 56,
+  "masked_tokens": 5076,
+  "min_gap": 32,
+  "max_gap": 63,
+  "historically_exposed_articles": 52,
+  "historical_windows": 300,
+  "overlapping_windows": 0
+}

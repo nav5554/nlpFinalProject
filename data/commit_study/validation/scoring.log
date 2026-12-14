@@ -1,0 +1,25 @@
+W1211 17:51:24.154000 64620 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 2969.22it/s]
+[transformers] [1mRobertaModel LOAD REPORT[0m from: $TMPDIR/distilroberta-base
+Key                       | Status     |  |
+--------------------------+------------+--+-
+lm_head.layer_norm.weight | UNEXPECTED |  |
+lm_head.dense.weight      | UNEXPECTED |  |
+lm_head.bias              | UNEXPECTED |  |
+lm_head.layer_norm.bias   | UNEXPECTED |  |
+lm_head.dense.bias        | UNEXPECTED |  |
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+one_shot 71.66227 81.62635 8.68910 0.82422 3.18662 100.00000
+confidence_plain 18.62797 10.85950 4.82170 0.87732 2.54115 58.33333
+confidence_near 10.81794 1.69840 5.17328 0.88175 3.41792 70.83333
+confidence_distinct 7.59894 2.36747 4.21899 0.88387 2.29732 54.16667
+confidence_counts 6.01583 3.70561 4.31944 0.88398 2.60969 39.58333
+product_near 16.62269 1.64694 4.72125 0.88246 2.82156 79.16667
+mlp_near 14.45910 1.38960 4.52034 0.88000 2.40574 77.08333
+lr_near 14.98681 0.82347 5.17328 0.88181 2.84195 75.00000
+mlp_plain 49.60422 42.25425 6.62983 0.85062 2.45844 100.00000
+confidence_adjacent 13.50923 2.52187 4.47012 0.87994 2.47262 68.75000
+confidence_spacing 17.09763 3.70561 4.72125 0.88084 2.61795 64.58333
+LOCKED confidence_counts ['confidence_plain', 'confidence_counts', 'confidence_spacing', 'confidence_adjacent', 'mlp_plain', 'lr_plain', 'mlp_counts']

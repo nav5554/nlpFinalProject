@@ -1,0 +1,291 @@
+\documentclass{article}
+
+\PassOptionsToPackage{numbers}{natbib}
+\usepackage[final]{neurips_2019}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{xparse}
+
+\newif\ifshowinstructions
+\showinstructionsfalse
+
+\newcommand{\note}[1]{\ifshowinstructions#1\fi}
+\NewDocumentEnvironment{instructions}{+b}
+  {\ifshowinstructions #1\par\fi}
+  {}
+
+\NewDocumentCommand{\projecttitle}{m m m O{} O{}}{%
+  \title{%
+    #1\\[0.7em]
+    {\normalsize\normalfont
+      Columbia COMS 4705 Final Project
+    }\\[0.8em]
+    \parbox{0.95\textwidth}{%
+      \normalfont\small\centering
+
+      \textbf{Keywords:} \textit{#2}
+      \par\vspace{0.4em}
+
+      \textbf{TA Mentor:} #3%
+
+      \if\relax\detokenize{#4}\relax\else
+        \par\vspace{0.4em}
+        \textbf{External Collaborators:} #4%
+      \fi
+
+      \if\relax\detokenize{#5}\relax\else
+        \par\vspace{0.4em}
+        \textbf{Sharing Project:} #5%
+      \fi
+      \par
+    }%
+  }%
+}
+
+\usepackage{amsmath}
+\hypersetup{hidelinks,pdftitle={When to Remove the Mask},pdfauthor={Arnav Sehgal and Tobias Thurston}}
+\projecttitle{When to Remove the Mask\\Repetition and Recovery in Sentence Infilling}
+  {masked diffusion, sentence infilling, learned decoding, repetition}
+  {Noah Foster}[][]
+\author{
+  Arnav Sehgal \\
+  Department of Computer Science \\
+  Columbia University \\
+  \textit{COMS 4705}
+  \And
+  Tobias Thurston \\
+  Department of Computer Science \\
+  Columbia University \\
+  \textit{COMS 4705}
+}
+\begin{document}
+\maketitle
+\begin{abstract}
+When a language model fills several blanks at once, it can make the same plausible guess in many places. Can a small neural network choose a better order for filling a missing sentence? We train a multilayer perceptron (MLP) to rank the guesses of a frozen masked diffusion language model. On 128 WikiText-2 passages at eight passes, the MLP recovers 90 more tokens than confidence-first decoding. Two token types account for 97 additional matches, and the MLP produces more repeated phrases. We therefore test a rule that gives lower priority to extra copies of a guess. With confidence ranking, the fraction of repeated token trigrams falls from 17.26\% to 4.63\% while exact recovery falls from 5.00\% to 4.79\%. With the rule, the MLP matches that exact score and has the fewest sentences with repeated phrases at eight passes. Its advantage over logistic regression is uncertain and changes with the pass budget. The most consistent improvement comes from considering which guesses will appear together.
+\end{abstract}
+
+\section{Introduction}
+A passage about the poet Du Fu mentions Confucius, skips a sentence, then describes the lives of soldiers and civilians. The missing sentence names a poem and explains how it portrays a soldier's suffering. Given 42 blanks, our confidence-first decoder starts with a plausible claim about Du Fu's politics and then prints 19 commas in a row. Each comma occupies a separate position. By the time the model can see that run of punctuation, it is too late to change it.
+
+A masked diffusion language model (MDLM) predicts many tokens in parallel \citep{sahoo}. In our decoder, a \emph{commitment} makes one prediction permanent and visible on the next pass. Confidence-first decoding commits the most probable guesses. A learned ranker can also consider how stable a guess has been and how much context surrounds it. Both approaches face the same difficulty. A guess can be a good choice on its own and a poor choice alongside the other guesses made in that pass.
+
+\textbf{At a fixed number of model passes, does a learned ranker recover more of a missing sentence than confidence-first decoding, and how much of any gain survives when we delay duplicate guesses?} We apply the same rule to three rankers and measure the effect on completed sentences. Our main finding is that a ranker can earn more exact matches simply by favoring common tokens. When we account for which tokens it produced, the evidence for better placement largely disappears.
+
+\section{Related Works}
+\paragraph{Learning when to commit.}
+Sahoo et al.~\citep{sahoo} train a diffusion model to reconstruct missing tokens at different noise levels. Hong et al.~\citep{hong} learn a scheduler through a regularized sequential decision objective. Sakurai et al.~\citep{sakurai} vary the teacher, training states and inputs to a learned policy. We supervise a ranker with the correctness of each guess under two fixed decoding orders. This label comes directly from the original text, but gives no reward for helping another position on a later pass.
+
+\paragraph{Parallel decisions and repetition.}
+Luxembourg et al.~\citep{lux} space out simultaneous commitments. Ringel et al.~\citep{ringel} estimate dependencies between positions from hidden states. We test a simpler signal, the proposed token's identity. Two distant positions can propose the same comma, while adjacent positions can suggest words that belong together. A spacing control tests this distinction. Holtzman et al.~\citep{holtzman} show how decoding choices induce repetition in autoregressive text. We study repetitions that arise when multiple positions make predictions before seeing each other's choices.
+
+\section{Choosing which guesses become permanent}
+\subsection{Task and common decoder}
+Each input contains 256 GPT-2 tokens with one complete interior sentence replaced by masks. The decoder sees both sides of the gap and its true length. Its output is one token ID for every hidden position. We freeze the roughly 170M-parameter \href{https://huggingface.co/kuleshov-group/mdlm-no_flashattn-fp32-owt}{\underline{MDLM OpenWebText checkpoint}} \citep{sahoo}. We adapted its \href{https://github.com/nav5554/nlpFinalProject/blob/eada65d20a488577def421ba0cd399fa6abd7d17/mdlm-local/modeling_mdlm_2.py}{\underline{rotary embedding code}} for local PyTorch inference and implemented the rankers, selection rules and evaluation. All final decoding runs used FP32 on Apple Silicon with the MPS backend.
+
+At pass $t$ let $M_t$ be the positions still masked and $x^{(t)}$ the current passage. After excluding the mask symbol from the vocabulary, we record each position's most likely token $g_i$ and its probability $c_i$. For a budget of $T$ passes we commit exactly $k_t$ guesses,
+\begin{equation}
+ g_i=\arg\max_v p_\theta(v\mid x^{(t)},i),\qquad
+ c_i=p_\theta(g_i\mid x^{(t)},i),\qquad
+ k_t=\left\lceil\frac{|M_t|}{T-t+1}\right\rceil .
+ \label{eq:quota}
+\end{equation}
+We recompute all remaining guesses after each pass. A 42-token gap at eight passes has quotas $6,6,5,5,5,5,5,5$. All methods share masks and quotas at a given budget. One-shot fills every position on the first pass. Our main baseline is confidence-first at the same number of base-model calls.
+
+\subsection{Three ways to rank positions}
+Confidence-first sorts by $c_i$. Logistic regression and the MLP estimate the probability that $g_i$ equals the hidden reference ID $y_i$. Both receive the same 16 standardized numbers in Table~\ref{tab:features}. The MLP uses two fully connected layers of 64 ReLU units and a scalar sigmoid output (5,313 parameters). Its training label is $z_i=\mathbf{1}[g_i=y_i]$. We minimize binary cross-entropy and rank higher scores first. Neither ranker sees token identities, hidden states or reference text as input. A ranker can postpone a prediction. Only the frozen MDLM supplies a replacement guess.
+
+\begin{table}[ht]
+\caption{Inputs to both learned rankers, recomputed for each remaining blank. The denominator 224 comes from reserving 16 positions at each edge of the 256-token window.}
+\label{tab:features}
+\centering\small
+\begin{tabular}{@{}l r p{0.69\linewidth}@{}}
+\toprule
+Group & Count & Values \\
+\midrule
+Uncertainty & 3 & Top probability, margin over the runner-up, distribution entropy.\\
+History & 4 & Guess changed since last pass, consecutive unchanged transitions, change in top probability, first-pass indicator.\\
+Local context & 6 & Distance to nearest visible token, length of the current masked run, left and right mask indicators, left and right confidence (1 if visible).\\
+Relative score & 3 & Confidence rank scaled to $[0,1]$ among blanks, difference from their mean confidence, number of blanks divided by 224.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Delaying duplicate guesses}
+Our rule changes the order of positions after scoring. Let $C_t(v)$ count copies of token ID $v$ already committed inside the gap, and let $j\prec i$ mean that $j$ outranks $i$ in the current pass. Assign each candidate a count
+\begin{equation}
+ d_i=C_t(g_i)+\sum_{j\in M_t:\,j\prec i}\mathbf{1}[g_j=g_i].
+ \label{eq:counts}
+\end{equation}
+We sort by increasing $d_i$, preserve the original ranking for ties and take the first $k_t$ positions. For the first-pass ranking [\emph{the}, \emph{the}, \emph{army}, \emph{the}], the counts are $[0,1,0,2]$. For a quota of two, we commit the first \emph{the} and \emph{army}. The two deferred guesses may change on the next pass. This rule needs no extra calls. It allows repeats when the quota requires them, but can delay a legitimate second mention of a surname.
+
+\section{Experimental design}
+\subsection{Data and training}
+Following the proposal feedback, we narrowed the task from scattered masks to entire missing sentences. We remove headings and empty lines from WikiText-2 \citep{merity}, repair tokenization artifacts and apply English Punkt sentence segmentation within paragraphs. We retain interior sentences of 32--64 GPT-2 tokens whose decoded text matches the original. Each centered window must fit within one article. This task supplies a long gap, visible text on both sides and enough positions for every pass to make progress.
+
+\paragraph{Ranker training.}
+We sample 64 sentences from 64 training articles and decode each twice, once with a random order and once with confidence-first, for 32 passes each. We log every remaining blank before each commitment. A single blank can yield several training examples as its context changes. Of 80,236 rows, 3,834 (4.78\%) have a correct top guess. A separate 16 validation sentences yield 19,466 rows for checkpoint selection. We use seed 53 to sample training and validation passages. We fit feature means and standard deviations on the training rows. We fit \href{https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html}{\underline{scikit-learn logistic regression}} with a 1,000-iteration cap and train the MLP with Adam for eight epochs (learning rate $10^{-3}$, batch size 4,096, seed 0).
+
+The best pooled validation AUROC was 0.7049 at epoch eight. More directly relevant to ranking is whether a correct guess outranks an incorrect guess \emph{in the same pass}. We average AUROC over trajectory, window and pass groups containing both labels. Confidence scores 0.5749, logistic regression 0.6541 and the MLP 0.6770. This measures ranking on saved trajectories. Once deployed, a ranker creates its own future inputs, so we evaluate complete sentences separately.
+
+\paragraph{From the milestone to the final comparison.}
+Our 17-feature milestone model included the fraction of scheduled passes already used. On 48 validation sentences at 32 passes, the wider MLP (128 units per layer) recovered 104 of 1,991 tokens, logistic regression 108 and confidence 78. We dropped the pass fraction to allow runs of unknown duration, retained the fraction masked and trained the 64-unit model above. We reuse the weights trained with the \href{https://github.com/nav5554/nlpFinalProject/tree/37aec2cba3bcb56fa8ddb34ef5aa94b894f8f911}{\underline{December code}} at every budget. The training masks match the task, but the shorter decoding schedules and the rankers' own trajectories were absent from training.
+
+We also tested adaptive schedules on these validation sentences. Let $\hat p_i$ be the MLP score. Committing all guesses scored at least 0.5, with a fallback to the best guess, took the MLP 41.48 passes on average and recovered 102 tokens. Taking the longest ranked prefix whose estimated errors $\sum_i(1-\hat p_i)$ totaled at most six took 7.38 passes and recovered 140. Fixed eight-pass decoding recovered 132. The adaptive methods changed the number of calls as well as the choices. We fixed the schedule for the main experiment to isolate the effect of choosing different positions together.
+
+The fixed runs exposed a problem. The MLP recovered 36 more validation tokens than confidence, yet its repeated token trigram rate was 49.60\%, compared with 18.63\% for confidence. This discrepancy motivated the duplicate rule. We retained exact recovery throughout to make its cost visible.
+
+\subsection{Rule selection and test sample}
+We compared deferring nearby duplicates, spacing positions, favoring distinct guesses per pass and counting across the gap on the 48 validation sentences (17 articles). We minimized repeated token trigrams subject to losses of at most one percentage point of exact recovery and 0.005 BERTScore versus plain confidence. These were exploratory tolerances on point estimates. Confidence with the count rule reduced validation repetition from 18.63\% to 6.02\% and won among eligible methods. We fixed this eight-pass comparison before test decoding.
+
+We read the WikiText-2 test split directly and verified the cached IDs against it. We excluded previously sampled sentences and windows overlapping 300 reconstructed historical test windows. Using seed 4705, we favored distinct articles, capped each at four windows and disallowed overlap. The 128 new passages from 56 articles contain 5,076 hidden tokens in gaps of length 32--63. Earlier work covered 52 of these articles. The extra budgets and logistic regression with the rule reuse this test sample and are exploratory.
+
+\subsection{What the scores measure}
+We score only the generated gap. Our primary repetition measure counts each occurrence of a GPT-2 token trigram after its first within a gap. A run of five commas has three overlapping triples and contributes two repeats. We divide the pooled count by $\sum_s(L_s-2)=4{,}820$ for gap lengths $L_s$. This measure captures punctuation loops and gives long loops more weight.
+
+The budget comparison also measures the \textbf{percentage of sentences with a repeated phrase}. We ignore punctuation, fold case and count a sentence once if any three consecutive words occur twice, allowing overlap. Five of the 128 reference sentences (3.9\%) meet this condition. Repetition can be legitimate. The two measures also disagree on punctuation-only loops.
+
+\textbf{Exact recovery} is the fraction of the 5,076 hidden token IDs restored at their original positions. A single insertion can shift an otherwise good phrase. \textbf{BERTScore} \citep{bertscore} compares contextual token embeddings in both directions. We average raw F1 from layer 5 of DistilRoBERTa-base, with no IDF weights or baseline rescaling. \textbf{ROUGE-L} \citep{rouge} rewards a long common subsequence, allowing intervening words. We report mean sentence F1 times 100 with default tokenization and no stemming. Both give partial credit for overlap even when the generated claim is false.
+
+Our paired bootstrap resamples 56 articles with replacement 10,000 times (seed 53), keeping all passages from each article together across methods. We report percentile 95\% intervals for fixed models, without adjusting for multiple comparisons.
+
+\section{Results}
+\subsection{The eight-pass test}
+Table~\ref{tab:primary} compares the chosen rule with two simpler ways to avoid adjacent commitments. The count rule cuts repeated trigrams from 832 to 223 out of 4,820, a 73.2\% relative reduction. The rate falls from 17.26\% to 4.63\% (rule minus plain, $-12.63$ percentage points, 95\% interval $[-15.75,-9.56]$). Repetitions fall in 76 passages, rise in 17 and tie in 35. Exact hits fall by 11, a change of $-0.22$ points $[-0.68,0.26]$, while BERTScore rises by 0.0060 $[0.0033,0.0089]$. Both point estimates meet the development tolerances. We make no formal claim of equivalent accuracy.
+
+\begin{table}[ht]
+\caption{Eight-pass test on the same 128 gaps. All rows use confidence to rank positions. Spacing defers neighbors of positions selected in this pass. The adjacent rule does so only when their guesses match. Both backfill in rank order to meet the quota. Lower repetition is better.}
+\label{tab:primary}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Selection & Adjacent copies & Repeated trigrams & Exact hits & BERTScore \\
+\midrule
+Plain confidence & 10.69\% & 17.26\% & 254 & 0.8735\\
+Space all positions & \textbf{2.08\%} & 17.55\% & 254 & 0.8782\\
+Defer adjacent copies & 2.95\% & 15.46\% & \textbf{266} & 0.8768\\
+Count across the gap & 2.85\% & \textbf{4.63\%} & 243 & \textbf{0.8795}\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Why spacing falls short.}
+Spacing cuts identical neighboring pairs from 10.69\% to 2.08\%, yet leaves the trigram rate near baseline. The pattern \emph{of the of the of the} has no adjacent copies. Counting across the gap can postpone either word even if its last occurrence is several positions away.
+
+\paragraph{Do deferred guesses change?}
+Of 691 first-pass commitments across 128 gaps, 165 were extra copies of an ID in that gap for plain confidence, versus 33 with the rule. Of the 134 positions filled immediately by plain confidence but postponed by the rule, 108 eventually received a different ID. For the MLP, 256 of 269 changed. Waiting often changes the top guess, though the new guess can still be wrong.
+
+\subsection{Separating the ranker from the rule}
+Table~\ref{tab:all} crosses each ranker and rule setting at four budgets. One-shot has the highest exact score (427 hits, 8.41\%), the lowest BERTScore (0.8274) and ROUGE-L (11.93), and repeated phrases in 114 outputs (89.1\%). Its quota includes every blank, so the rule cannot affect its output.
+
+\begin{table}[ht]
+\caption{All 24 test settings. Each pair compares the same ranker with the count rule off and on. Repeats is the share of sentences containing a repeated three-word phrase. Arrows indicate preference.}
+\label{tab:all}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Exact \% $\uparrow$} & \multicolumn{2}{c}{BERTScore $\uparrow$} & \multicolumn{2}{c}{ROUGE-L $\uparrow$} & \multicolumn{2}{c}{Repeats \% $\downarrow$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(l){9-10}
+Passes & Ranker & Off & On & Off & On & Off & On & Off & On\\
+\midrule
+4 & Confidence & 6.40 & 5.97 & 0.8583 & 0.8680 & 15.84 & 18.44 & 64.8 & 58.6 \\
+ & Logistic & 7.47 & 5.81 & 0.8538 & 0.8701 & 15.81 & 18.71 & 81.2 & 50.8 \\
+ & MLP & 7.35 & 5.81 & 0.8463 & 0.8701 & 14.45 & 18.15 & 75.0 & 52.3 \\
+\midrule
+8 & Confidence & 5.00 & 4.79 & 0.8735 & 0.8795 & 17.60 & 18.49 & 58.6 & 33.6 \\
+ & Logistic & 6.54 & 5.10 & 0.8680 & 0.8812 & 17.71 & 19.35 & 72.7 & 28.1 \\
+ & MLP & 6.78 & 4.79 & 0.8590 & 0.8810 & 15.72 & 19.28 & 68.8 & 20.3 \\
+\midrule
+16 & Confidence & 4.53 & 4.47 & 0.8782 & 0.8813 & 18.31 & 18.30 & 51.6 & 18.8 \\
+ & Logistic & 6.05 & 4.57 & 0.8748 & 0.8806 & 17.40 & 18.20 & 66.4 & 21.9 \\
+ & MLP & 5.83 & 4.53 & 0.8713 & 0.8827 & 17.18 & 18.57 & 69.5 & 21.1 \\
+\midrule
+32 & Confidence & 4.57 & 4.24 & 0.8805 & 0.8837 & 17.70 & 18.37 & 47.7 & 17.2 \\
+ & Logistic & 5.14 & 4.33 & 0.8761 & 0.8846 & 17.85 & 18.77 & 71.1 & 18.0 \\
+ & MLP & 5.61 & 4.47 & 0.8766 & 0.8827 & 18.25 & 18.60 & 70.3 & 22.7 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+With the rule, fewer sentences contain repeated phrases and BERTScore increases in all 12 matched comparisons. ROUGE-L increases in 11, with a 0.01-point drop for confidence at 16 passes. Exact recovery decreases in every comparison. These are correlated observations on the same passages. At eight passes the MLP falls from 88 repetitive sentences to 26, at a cost of 101 exact hits.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{budget.pdf}
+\caption{Share of test sentences containing a repeated phrase. With the rule, the MLP's lowest rate occurs at eight passes. Confidence continues to improve through 32. Each point uses the same 128 sentences.}
+\label{fig:passes}
+\end{figure}
+
+\paragraph{What does learning add?}
+At eight passes with the rule, 43 confidence outputs, 36 logistic regression outputs and 26 MLP outputs repeat a phrase (Figure~\ref{fig:passes}). The MLP and confidence tie at 243 exact hits, with a repetition difference of $-13.28$ points $[-23.14,-3.05]$ for MLP minus confidence. The MLP avoids repetition on 24 passages where logistic regression repeats, and the reverse occurs on 14. This difference of $-7.81$ points $[-17.05,1.57]$ is uncertain. Logistic regression recovers 16 more tokens. At 32 passes with the rule, confidence produces the fewest repetitive sentences (22), followed by logistic regression (23) and the MLP (29).
+
+\paragraph{Can fewer passes suffice?}
+The eight-pass MLP with the rule uses 75\% fewer calls than 32-pass plain confidence. Phrase repetition falls by 27.34 points $[-37.50,-17.39]$ and ROUGE-L rises by 1.58 $[0.38,2.80]$. The exact difference is $+0.22$ points $[-0.47,0.96]$ and the BERTScore difference $+0.0005$ $[-0.0021,0.0034]$. This comparison changes both ranker and rule. Giving 32-pass confidence the same rule reverses the repetition ordering. Pass counts omit scorer overhead and cannot establish a wall-clock speedup.
+
+\section{Why exact recovery can favor repetition}
+\subsection{Which tokens did the MLP recover?}
+At eight passes without the rule, the MLP beats confidence on the original objective by 1.77 percentage points $[1.14,2.45]$. Figure~\ref{fig:hits} breaks the 90 extra hits down by token ID. The token for lowercase \emph{the} with a leading space adds 57 hits and the comma adds 40. On every other ID combined, the MLP loses seven. These two IDs also account for 263 of the 427 one-shot hits. We identified them after examining the outputs, so this breakdown is descriptive.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{matches.pdf}
+\caption{Exact matches among 5,076 hidden tokens. The six iterative methods use eight passes. Totals appear at the right. The plain MLP trails confidence by seven hits outside the two highlighted IDs.}
+\label{fig:hits}
+\end{figure}
+
+\paragraph{A control for word order.}
+For each gap we calculate the expected hits under a uniform shuffle of its predicted tokens. If $a_v$ and $b_v$ count token $v$ in the prediction and reference of length $L$, a shuffled prediction matches each occurrence of $v$ with probability $a_v/L$. Summing gives $\sum_v a_v b_v/L$ expected hits. This preserves token frequencies while discarding placement decisions.
+
+Across 128 gaps the plain MLP would retain 193.25 expected hits and confidence 108.42. Subtracting leaves 150.75 and 145.58 hits above chance. The 90-hit lead shrinks to 5.17 hits, or $+0.10$ points $[-0.42,0.64]$. Both rankers outperform random placement. The evidence for a difference between them is weak, and even a correctly placed final period earns credit.
+
+Turning on the rule for the MLP provides a second check. It loses 108 matches on the two highlighted IDs (164 to 56), gains seven on all other tokens (180 to 187), and raises ROUGE-L from 15.72 to 19.28. This accounts for the entire 101-hit drop without a net loss on the remaining IDs. The rule changes the mix of tokens the decoder produces, so its exact score alone gives an incomplete picture.
+
+\subsection{What changed in the text?}
+Table~\ref{tab:case} shows the first test window where at least eight repeated token trigrams fell to zero. The comma run contributes 17 repeats but passes the word-level check, which ignores punctuation. The rule recovers two exact tokens instead of one. It also invents a political interpretation and produces the malformed word \emph{beenrased}. The MLP with the rule recovers one token and shifts the subject to Confucius. All four miss the link between the poem and the soldiers in the next sentence.
+
+\begin{table}[ht]
+\caption{A real 42-token gap at eight passes (test window 3655). Ellipses mark shortened excerpts. We compress the uninterrupted run of 19 commas into brackets and preserve generated errors.}
+\label{tab:case}
+\centering\small
+\begin{tabular}{@{}p{0.19\linewidth}p{0.77\linewidth}@{}}
+\toprule
+Input & \ldots a counterpart to the philosophical sage, Confucius. \textbf{[42 masks]} These concerns are continuously articulated in poems on the lives of both soldiers and civilians produced by Du Fu throughout his life. \ldots\\
+\midrule
+Reference & One of the earliest surviving works, The Song of the Wagons (from around 750), gives voice to the sufferings of a conscript soldier in the imperial army and a clear-sighted consciousness of suffering.\\
+\midrule
+Confidence & Du Fu's political views are based on \textbf{[19 commas]} including,, and,, and the rest of his life.\\
+Confidence + rule & Du Fu's political views were based on emotion rather than political calculation\ldots\ his prescriptions have beenrased as\ldots\\
+MLP & His sage is the sage of of the,, the the,, the,, the,, the,, the,, the,, the,, the,, the,, and the on.\\
+MLP + rule & Du Fu is the embodiment of Confucius's, but also his greatest,. One of Conf.ucius's, is his concern to the basic principles of life\ldots\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The plain MLP earns two exact hits and a ROUGE-L of 25.45 on this example, despite repeating a short sequence of articles and commas. Adding the rule reduces repeated token trigrams from 24 to two and raises BERTScore from 0.8363 to 0.8688, yet ROUGE-L drops to 21.21. A score can reward the order of a few common words even when the rest of the sentence is incoherent.
+
+\paragraph{A regression.}
+The largest increase in repeated trigrams occurs in a passage on biological classification (window 55691). The reference says that Gunnar S\"ave-S\"oderbergh removed a group from a category. Plain confidence generates the fragment \emph{used the name Labyrinthodontia in a strict sense}. With the rule it generates \emph{used the name Labyrinthodontia s\"ave-S. S\"oderbergh, began using the name Labyrinthodontia}. Repeated token trigrams rise from one to twelve while exact hits rise from one to two. Counting individual IDs can delay the second copy of a phrase, but the quota eventually forces the decoder to fill the remaining blanks.
+
+\section{Conclusion}
+Without the rule, the eight-pass MLP recovered more exact tokens than confidence, yet token frequencies explained nearly all of its lead. Delaying duplicate guesses reduced repetition across rankers and budgets. With this rule the MLP reduced phrase repetition relative to confidence at eight passes, but showed no consistent advantage over logistic regression. For a low rate of repeated phrases, confidence with the rule is a strong baseline that requires no scorer training.
+
+We tested one frozen model, one training seed and long sentences of known length. The test windows share articles with prior work, and the follow-up analyses reuse those windows. In future work we would reserve unseen articles and train on the learned policy's own trajectories at multiple budgets. Blinded readers could judge readability and preservation of the reference claim separately, since even a less repetitive completion can invent facts.
+
+\newpage
+\paragraph{Team contributions}
+Arnav Sehgal adapted MDLM for local inference, implemented the training and decoding pipeline, and added calibration, adaptive decoding and evaluation code. Tobias Thurston developed the matched sentence experiments and duplicate-deferral comparisons, ran the pass-budget study and analyzed the generated sentences.
+
+\paragraph{AI assistance}
+We used OpenAI Codex to assist with implementation, experiment execution, checks against saved predictions, figures and drafting this report.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+\end{document}

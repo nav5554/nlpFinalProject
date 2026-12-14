@@ -1,0 +1,21 @@
+W1211 17:54:51.527000 64988 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 9086.79it/s]
+[transformers] [1mRobertaModel LOAD REPORT[0m from: $TMPDIR/distilroberta-base
+Key                       | Status     |  |
+--------------------------+------------+--+-
+lm_head.dense.bias        | UNEXPECTED |  |
+lm_head.layer_norm.weight | UNEXPECTED |  |
+lm_head.bias              | UNEXPECTED |  |
+lm_head.dense.weight      | UNEXPECTED |  |
+lm_head.layer_norm.bias   | UNEXPECTED |  |
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+one_shot 69.27386 80.05255 8.41214 0.82737 3.48333 100.00000
+confidence_plain 17.26141 10.69119 5.00394 0.87353 2.86804 71.09375
+confidence_counts 4.62656 2.84964 4.78723 0.87952 3.11809 40.62500
+confidence_spacing 17.55187 2.08165 5.00394 0.87822 2.96409 74.21875
+confidence_adjacent 15.45643 2.95069 5.24035 0.87683 3.26000 61.71875
+mlp_plain 43.77593 39.55133 6.77699 0.85896 2.96986 97.65625
+lr_plain 33.94191 24.97979 6.54058 0.86799 3.14594 94.53125
+mlp_counts 2.69710 2.50606 4.78723 0.88102 3.19491 31.25000

@@ -1,0 +1,5 @@
+# Keep archived Python CSV output and locked study inputs byte-identical on checkout.
+data/**/*.csv -text whitespace=cr-at-eol
+data/commit_study/*.py text eol=lf
+data/commit_study/protocol.txt text eol=lf
+data/commit_study/test/manifest.json text eol=lf

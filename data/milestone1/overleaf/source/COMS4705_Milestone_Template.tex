@@ -1,0 +1,56 @@
+\documentclass{article}
+\PassOptionsToPackage{numbers}{natbib}
+\usepackage[final]{neurips_2019}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref,url,booktabs,amsfonts,nicefrac,microtype,graphicx,xcolor,xparse}
+\NewDocumentCommand{\projecttitle}{m m m}{\title{#1\\[0.7em]{\normalsize\normalfont Columbia COMS 4705 Project Milestone}\\[0.8em]\parbox{0.95\textwidth}{\normalfont\small\centering\textbf{Keywords:} \textit{#2}\par\vspace{0.4em}\textbf{TA Mentor:} #3\par}}}
+\projecttitle{When to Remove the Mask}{masked diffusion, sentence infilling, learned decoding}{}
+\author{Arnav Sehgal \\ Columbia University \And Tobias Thurston \\ Columbia University}
+\begin{document}
+\maketitle
+\begin{abstract}
+When a whole sentence is missing, a masked language model must guess many words with little nearby context. Can a small neural network recover more original tokens by choosing which guesses to commit first? On 48 held-out sentences, our learned policy recovered 104 tokens and confidence-first decoding recovered 78 with the same 32 model passes. Logistic regression recovered 108, and filling every blank in one pass recovered 173. Commit order affected recovery, while the simpler baselines exposed limits of the learned policy.
+\end{abstract}
+
+\section{Approach}
+A frozen masked diffusion language model (MDLM) proposes a token for every blank in parallel. Once the decoder commits a guess, later passes see it as context and cannot revise it. Our proposal tested scattered blanks. Our mentor asked us to specify what the MLP sees and suggested sentence infilling. We now remove a complete middle sentence, retaining the original length and visible text on both sides. This tests whether a learned policy can recognize a guess worth committing when its neighbors are also unknown.
+
+We use the 170M-parameter OpenWebText MDLM~\cite{sahoo2024} with its \href{https://huggingface.co/kuleshov-group/mdlm-no_flashattn-fp32-owt}{released checkpoint} and the GPT-2 tokenizer. Previous work learned unmasking order for tasks including Sudoku~\cite{hong2025}. We wrote the trajectory collection, feature extraction, supervised rankers, and paired sentence evaluation for prose infilling. The MLP produces one score per currently masked position. Its target is 1 if MDLM's current top guess equals the original token and 0 otherwise. MDLM supplies every token.
+
+The ranker sees 17 standardized features per blank. Three measure confidence (top probability, top-two margin, entropy). Four track stability (guess changed, stable-step count, confidence change, first-step flag). Six describe context (distance to visible text, masked-run length, the left and right mask flags and neighboring confidences). Four describe the current pass (confidence rank, deviation from mean confidence, fraction masked, fraction of steps elapsed). We compare logistic regression and two-hidden-layer ReLU MLPs using these same inputs. Confidence-first ranks blanks by top probability. Edges-first starts near visible text. Every iterative policy commits the highest-ranked $\lceil r/s\rceil$ guesses when $r$ blanks and $s$ passes remain. One-shot fills all blanks immediately.
+
+\section{Experiments}
+\textbf{Data and evaluation.} In WikiText-2~\cite{merity2017} we selected 256-token passages within article boundaries and masked a complete middle sentence. We trained on 64 sentences from 64 training articles and tuned on 16 validation sentences. Before training, we reserved 48 more validation passages from 17 articles outside the earlier pilots. The 48 gaps ranged from 32 to 61 tokens. All policies saw identical passages and masks. We measured the fraction of the 1,991 originally masked positions that matched the reference token by the end of decoding.
+
+\textbf{Training.} Confidence-first and random-order trajectories yielded 80,236 training examples. We fit MLPs with 64 or 128 units per hidden layer for eight epochs with binary cross-entropy and Adam (learning rate $10^{-3}$, batch size 4,096). We selected checkpoints by pooled validation AUROC. Passage selection used seed 53 and training used seed 0. Our \href{https://github.com/nav5554/nlpFinalProject/tree/eada65d20a488577def421ba0cd399fa6abd7d17/data/milestone1}{code and saved predictions} accompany the pilot.
+
+\begin{table}[ht]
+\centering
+\caption{Whole-sentence pilot on WikiText-2 validation. The greedy oracle uses the answer key to prioritize correct guesses and fills its quota with wrong guesses when necessary.}
+\label{tab:results}
+\begin{tabular}{lrrr}
+\toprule
+Method & MDLM passes & Correct tokens & Exact match (\%)\\
+\midrule
+One-shot & 1 & 173 & 8.69\\
+Confidence-first & 32 & 78 & 3.92\\
+Edges-first & 32 & 79 & 3.97\\
+Logistic regression & 32 & 108 & 5.42\\
+MLP, width 64 & 32 & 91 & 4.57\\
+MLP, width 128 & 32 & 104 & 5.22\\
+Greedy oracle (diagnostic) & 32 & 395 & 19.84\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Results.} The wider MLP gained 1.31 percentage points over confidence-first (95\% paired article-bootstrap interval $+0.61$ to $+2.09$). It trailed logistic regression by 0.20 points (interval $-1.11$ to $+0.66$). On tuning data the wider MLP ranked guesses within a step better than logistic regression (AUROC 0.682 vs. 0.657), yet this advantage did not translate into better final recovery. In one sentence containing the phrase \emph{reported that number}, the wider MLP recovered \emph{number} where confidence-first guessed \emph{for}. Across that sentence the policies recovered three tokens and one, respectively.
+
+In an earlier random-mask control, confidence-first recovered 40.4\% of 5,151 scattered blanks. That easier setting illustrates why we tested whole sentences. In a separate transfer pilot, an MLP trained on fixed 64-token gaps recovered 4.49\% on 48 whole sentences, compared with 4.80\% for confidence-first. The pilots used different training and evaluation examples, so they cannot isolate the effect of training-mask shape.
+
+\section{Future Work}
+First, we will trace words that one-shot initially got right and that iterative decoding later lost. This will test whether early commitments steer neighboring guesses away from the reference. Second, we will compare our current training loss with a loss that directly ranks blanks within the same passage and pass. We will select the policy on validation, repeat training across seeds, and evaluate the fixed comparison on held-out articles. Because several sentences can fit the same context, we will also conduct a blinded side-by-side coherence check on a small sample.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+\end{document}

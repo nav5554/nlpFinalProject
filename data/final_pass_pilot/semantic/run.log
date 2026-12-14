@@ -1,0 +1,40 @@
+W1211 17:01:39.880000 39570 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 6067.43it/s]
+[transformers] [1mRobertaModel LOAD REPORT[0m from: $TMPDIR/distilroberta-base
+Key                       | Status     |  |
+--------------------------+------------+--+-
+lm_head.dense.weight      | UNEXPECTED |  |
+lm_head.bias              | UNEXPECTED |  |
+lm_head.layer_norm.weight | UNEXPECTED |  |
+lm_head.dense.bias        | UNEXPECTED |  |
+lm_head.layer_norm.bias   | UNEXPECTED |  |
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+milestone fixed 1 one_shot 0.82422
+milestone fixed 32 confidence 0.88311
+milestone fixed 32 lr 0.88118
+milestone fixed 32 mlp 0.87473
+milestone fixed 32 wide 0.87483
+milestone fixed 2 confidence 0.83586
+milestone fixed 2 lr 0.83623
+milestone fixed 2 mlp 0.83377
+milestone fixed 4 confidence 0.85847
+milestone fixed 4 lr 0.85111
+milestone fixed 4 mlp 0.83986
+milestone fixed 8 confidence 0.87732
+milestone fixed 8 lr 0.86474
+milestone fixed 8 mlp 0.8516
+december fixed 8 confidence 0.87732
+december fixed 8 lr 0.86117
+december fixed 8 mlp 0.85062
+december budget 6.0 confidence 0.87145
+december budget 6.0 lr 0.86027
+december budget 6.0 mlp 0.84859
+december threshold 0.5 confidence 0.88176
+december threshold 0.5 lr 0.8803
+december threshold 0.5 mlp 0.87935
+exact copy 1.0
+hand-written paraphrase 0.98495
+wrong direction 0.99339
+different article 0.84507

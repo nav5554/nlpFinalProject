@@ -18,3 +18,6 @@ mdlm-local/model.safetensors
 
 # Hugging Face download cache
 mdlm-local/.cache/
+
+# Local figure and paper build products
+/tmp/pdfs/

@@ -1,0 +1,47 @@
+WARN `--no-project` was provided, but no project was found
+W1213 22:05:45.274000 53715 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 14313.61it/s]
+[transformers] [1mRobertaModel LOAD REPORT[0m from: $TMPDIR/distilroberta-base
+Key                       | Status     |  |
+--------------------------+------------+--+-
+lm_head.layer_norm.bias   | UNEXPECTED |  |
+lm_head.layer_norm.weight | UNEXPECTED |  |
+lm_head.bias              | UNEXPECTED |  |
+lm_head.dense.weight      | UNEXPECTED |  |
+lm_head.dense.bias        | UNEXPECTED |  |
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+Reproduced saved results for one_shot
+1 one_shot exact% 8.412 BERT 0.82737 ROUGE-L 11.934 repeated sentences 114
+Reproduced saved results for confidence_plain
+8 confidence_plain exact% 5.004 BERT 0.87353 ROUGE-L 17.597 repeated sentences 75
+Reproduced saved results for confidence_counts
+8 confidence_counts exact% 4.787 BERT 0.87952 ROUGE-L 18.491 repeated sentences 43
+Reproduced saved results for lr_plain
+8 lr_plain exact% 6.541 BERT 0.86799 ROUGE-L 17.706 repeated sentences 93
+Reproduced saved results for lr_counts
+8 lr_counts exact% 5.102 BERT 0.88116 ROUGE-L 19.346 repeated sentences 36
+Reproduced saved results for mlp_plain
+8 mlp_plain exact% 6.777 BERT 0.85896 ROUGE-L 15.722 repeated sentences 88
+Reproduced saved results for mlp_counts
+8 mlp_counts exact% 4.787 BERT 0.88102 ROUGE-L 19.281 repeated sentences 26
+4 confidence_plain exact% 6.403 BERT 0.85829 ROUGE-L 15.837 repeated sentences 83
+4 confidence_counts exact% 5.969 BERT 0.86805 ROUGE-L 18.441 repeated sentences 75
+4 lr_plain exact% 7.467 BERT 0.85377 ROUGE-L 15.812 repeated sentences 104
+4 lr_counts exact% 5.812 BERT 0.87006 ROUGE-L 18.709 repeated sentences 65
+4 mlp_plain exact% 7.348 BERT 0.84627 ROUGE-L 14.454 repeated sentences 96
+4 mlp_counts exact% 5.812 BERT 0.87008 ROUGE-L 18.148 repeated sentences 67
+16 confidence_plain exact% 4.531 BERT 0.8782 ROUGE-L 18.314 repeated sentences 66
+16 confidence_counts exact% 4.472 BERT 0.8813 ROUGE-L 18.303 repeated sentences 24
+16 lr_plain exact% 6.048 BERT 0.87478 ROUGE-L 17.397 repeated sentences 85
+16 lr_counts exact% 4.571 BERT 0.88061 ROUGE-L 18.2 repeated sentences 28
+16 mlp_plain exact% 5.831 BERT 0.87128 ROUGE-L 17.176 repeated sentences 89
+16 mlp_counts exact% 4.531 BERT 0.88268 ROUGE-L 18.573 repeated sentences 27
+32 confidence_plain exact% 4.571 BERT 0.88051 ROUGE-L 17.698 repeated sentences 61
+32 confidence_counts exact% 4.236 BERT 0.88371 ROUGE-L 18.373 repeated sentences 22
+32 lr_plain exact% 5.142 BERT 0.87609 ROUGE-L 17.85 repeated sentences 91
+32 lr_counts exact% 4.334 BERT 0.88463 ROUGE-L 18.767 repeated sentences 23
+32 mlp_plain exact% 5.615 BERT 0.87661 ROUGE-L 18.253 repeated sentences 90
+32 mlp_counts exact% 4.472 BERT 0.88271 ROUGE-L 18.603 repeated sentences 29
+All scores complete.

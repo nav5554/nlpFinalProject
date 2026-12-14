@@ -1,0 +1,11 @@
+4 MLP minus confidence off +0.95 [+0.31, +1.62] on -0.16 [-0.87, +0.57] change -1.10 [-1.96, -0.26]
+4 MLP minus lr off -0.12 [-0.86, +0.59] on +0.00 [-0.59, +0.58] change +0.12 [-0.65, +0.88]
+confidence first-pass postponements 134 {'unchanged': 26, 'both wrong': 100, 'gained': 2, 'lost': 6}
+lr first-pass postponements 241 {'both wrong': 208, 'unchanged': 14, 'lost': 15, 'gained': 4}
+mlp first-pass postponements 269 {'unchanged': 13, 'both wrong': 235, 'gained': 6, 'lost': 15}
+8 MLP minus confidence off +1.77 [+1.14, +2.45] on +0.00 [-0.56, +0.66] change -1.77 [-2.56, -1.00]
+8 MLP minus lr off +0.24 [-0.48, +0.95] on -0.32 [-0.94, +0.34] change -0.55 [-1.50, +0.39]
+16 MLP minus confidence off +1.30 [+0.71, +1.94] on +0.06 [-0.50, +0.64] change -1.24 [-1.97, -0.54]
+16 MLP minus lr off -0.22 [-0.95, +0.56] on -0.04 [-0.64, +0.52] change +0.18 [-0.75, +1.08]
+32 MLP minus confidence off +1.04 [+0.38, +1.67] on +0.24 [-0.28, +0.74] change -0.81 [-1.34, -0.26]
+32 MLP minus lr off +0.47 [-0.07, +0.99] on +0.14 [-0.36, +0.60] change -0.33 [-0.93, +0.27]

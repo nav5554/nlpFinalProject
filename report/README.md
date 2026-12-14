@@ -1,0 +1,19 @@
+# Paper and drafts
+
+- [Full PDF](COMS4705_Final_Report.pdf) and [editable LaTeX](main.tex) reproduce the complete December 13 draft with contact information omitted in this public copy. Seven pages of main text are followed by contributions and references.
+- [Overleaf source ZIP](COMS4705_Final_LaTeX.zip) contains the same complete draft and a separate introduction draft. In Overleaf, select main.tex as the main document. The figure PDFs, bibliography and course style file are included.
+- [New introduction](introduction_draft.tex) contains our latest paragraph-by-paragraph edits. We agreed to emphasize the quality of parallel generation, use plain language and tell the story of the unexpected result. Paragraphs one and two are the working opening. The third paragraph and research question are proposed wording. To preview them, replace the text between the Introduction and Related Works headings with an input of introduction_draft.tex. Keep the full draft until the last two paragraphs are ready.
+- [Code-only draft ZIP](COMS4705_Project_Code.zip) keeps the original 17-feature scripts at its root and the 16-feature code under december/. It also includes the report analyses. Scripts and brief documentation only. Use the repository for the checkpoints and data needed to inspect results.
+- [Earlier milestone source](../data/milestone1/overleaf/source/) is a historical local draft. It differs from the milestone that was submitted.
+
+## Evidence for the introduction
+
+In [test window 3655](../data/commit_study/test/examples.json), the missing sentence explains how a poem portrays a conscript soldier's suffering. In the [eight-pass confidence output](../data/commit_study/budgets/predictions/08_confidence_plain.json) gap positions 19–29 had become commas by pass six. Pass seven filled positions 14–18 with commas and pass eight filled positions 11–13 with commas. That produces a run of 19, which contributes 17 duplicate token trigrams. It escapes the three-word repetition metric because punctuation is stripped. The count rule removed this loop but invented a political claim. Use the same example to distinguish target recovery from fluent-looking output.
+
+For paragraph four, explain why we tested the count rule. On validation the MLP recovered 36 more tokens than confidence while repeating 49.60% of its token triples versus 18.63% for confidence. We chose the rule on validation before scoring the new test windows. The “the” and comma breakdown came later. For paragraph five, summarize the matched test results, including the modest exact cost and uncertainty relative to logistic regression. See [the handoff](../HANDOFF.md) for exact denominators, comparisons and confidence intervals.
+
+## Before course submission
+
+Restore each author's Columbia email in the private submission copy, confirm the team contributions and keep the AI assistance disclosure accurate. Use the official final template. The 6–8 main pages include title, abstract, figures and tables. There is no appendix. Team contributions should precede the references. Recompile and check the page count after integrating edits. The course requests a PDF and a separate code ZIP under 1 MB without data or checkpoints. The evidence archives in this repository contain both. Only one team member should submit and tag both authors. This branch is for collaboration.
+
+Useful links include the [course page](https://www.cs.columbia.edu/~johnhew/coms4705/) and [project guidance](https://www.cs.columbia.edu/~johnhew/coms4705/assignments/final_proj/COMS4705%20Final%20Project%20Practical%20Tips.pdf). A related-work lead to read is [Sun et al., Escaping Confidence Trap](https://arxiv.org/abs/2608.00605), particularly the block repetition penalty. Compare its effect on release scores with our within-pass reordering at a fixed quota before making a novelty claim.

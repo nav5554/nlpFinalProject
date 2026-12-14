@@ -1,0 +1,83 @@
+{
+  "one_shot": {
+    "extra_word_trigrams": 2206,
+    "total_word_trigrams": 2892,
+    "pct": 76.27939142461965,
+    "delta95_vs_confidence_pp": [
+      57.50526138081083,
+      66.4162644939747
+    ]
+  },
+  "confidence_plain": {
+    "extra_word_trigrams": 489,
+    "total_word_trigrams": 3457,
+    "pct": 14.14521261209141,
+    "delta95_vs_confidence_pp": [
+      0.0,
+      0.0
+    ]
+  },
+  "confidence_counts": {
+    "extra_word_trigrams": 149,
+    "total_word_trigrams": 3590,
+    "pct": 4.1504178272980505,
+    "delta95_vs_confidence_pp": [
+      -12.932772677403193,
+      -7.076876661016448
+    ]
+  },
+  "confidence_spacing": {
+    "extra_word_trigrams": 503,
+    "total_word_trigrams": 3554,
+    "pct": 14.153066966797974,
+    "delta95_vs_confidence_pp": [
+      -3.736622979391829,
+      3.764686221149685
+    ]
+  },
+  "confidence_adjacent": {
+    "extra_word_trigrams": 455,
+    "total_word_trigrams": 3509,
+    "pct": 12.966657167284126,
+    "delta95_vs_confidence_pp": [
+      -4.129463166346651,
+      1.8842837758788655
+    ]
+  },
+  "mlp_plain": {
+    "extra_word_trigrams": 1120,
+    "total_word_trigrams": 2989,
+    "pct": 37.47072599531616,
+    "delta95_vs_confidence_pp": [
+      17.263792553141553,
+      29.320286233963948
+    ]
+  },
+  "lr_plain": {
+    "extra_word_trigrams": 901,
+    "total_word_trigrams": 3216,
+    "pct": 28.016169154228855,
+    "delta95_vs_confidence_pp": [
+      9.136527886949938,
+      18.789684681754345
+    ]
+  },
+  "mlp_counts": {
+    "extra_word_trigrams": 60,
+    "total_word_trigrams": 3603,
+    "pct": 1.665278934221482,
+    "delta95_vs_confidence_pp": [
+      -16.305422089456236,
+      -8.850967031713989
+    ]
+  },
+  "reference": {
+    "extra_word_trigrams": 8,
+    "total_word_trigrams": 3734,
+    "pct": 0.21424745581146223,
+    "delta95_vs_confidence_pp": [
+      -18.21253451490562,
+      -9.946476423870656
+    ]
+  }
+}

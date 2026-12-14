@@ -1,0 +1,15 @@
+{
+ "sha256": {
+  "features.py": "40f500720d22ba733d60d11ece993f01b03448f8a1eb474cce74ffb48048870d",
+  "mlp.pt": "89f6781000ea044534962df5e54b818d4abe4869019fbf85f17436c53ffce662",
+  "lr.pt": "2581cd7dc31395849c823c0e1544292b46df92b9a163828093e24406267e2d0d",
+  "run.py": "0e50465b55b326bc6a4604d418f67128410d7c8a120dcaaa7d9e90d3580e61ad",
+  "manifest.json": "7b33f2e1ef651818b782d1d56b0c3e2faf21641ba2e35efbe40838a2fbb53803",
+  "model.safetensors": "47149e73f7552f39ea9776dbe74d925d25237bcf2ed2e2ec03cdff9d51c82aa4"
+ },
+ "torch": "2.15.0",
+ "transformers": "5.24.0",
+ "device": "mps",
+ "seed": 0,
+ "full_readout": false
+}

@@ -1,11 +1,37 @@
 # When to Remove the Mask
 
-COMS 4705 (NLP, Fall 2026) final project: Arnav Sehgal & Tobias Thurston.
+**Repetition and recovery in whole-sentence infilling** · COMS 4705 · Arnav Sehgal and Tobias Thurston
 
-We study when a masked diffusion language model can safely commit several
-predicted tokens at once, and whether a lightweight learned policy (a small MLP
-using confidence, stability, and span-structure features) can make better
-commit decisions than standard confidence-based decoding.
+**[Start here, Arnav](HANDOFF.md)** · [Report PDF](report/COMS4705_Final_Report.pdf) · [LaTeX](report/main.tex) · [New introduction draft](report/introduction_draft.tex) · [All 24 comparisons](data/commit_study/budgets/comparison.pdf) · [Reproduce the results](REPRODUCE.md)
+
+A frozen masked diffusion language model proposes a token for each blank. We ask whether a small neural network can recover more of a missing sentence by deciding which guesses to commit first, and how much of the apparent benefit comes from repeating common tokens.
+
+At eight passes, the MLP recovered 90 more original tokens than confidence-first. Matches on commas and the token for lowercase “the” with a leading space increased by 97. On all other token IDs combined it lost seven. A simple rule that delays duplicate guesses reduced the share of repeated token trigrams for confidence-first from 17.26% to 4.63%, at a cost of 11 exact hits out of 5,076 masked tokens. With the rule, the MLP and confidence tied on exact recovery. The best ranker for avoiding repeated phrases depended on the budget.
+
+## Check the saved results locally
+
+No model download is needed for this check. Use Python 3.10 or newer.
+
+```sh
+git clone --branch codex/final-project-handoff https://github.com/nav5554/nlpFinalProject.git
+cd nlpFinalProject
+python3 data/commit_study/budgets/audit.py
+```
+
+Use the [matched test sample](data/commit_study/test/manifest.json) and [budget runner](data/commit_study/budgets/decode.py) for the paper. The root scripts come from the December update on main and default to an earlier masking experiment. The older 17-feature code is available at [the milestone commit](https://github.com/nav5554/nlpFinalProject/tree/eada65d20a488577def421ba0cd399fa6abd7d17).
+
+## Where to find things
+
+| Question | Files |
+|---|---|
+| What do we claim and what still needs review? | [Team handoff](HANDOFF.md), [report and editing notes](report/README.md) |
+| How did the experiments evolve? | [Historical experiments](data/milestone1/results-overview.txt), [validation pilot](data/final_pass_pilot), [primary study](data/commit_study/FINDINGS.md) |
+| What exactly does the rule do? | [select and decode](data/commit_study/run.py), [16 inputs](data/commit_study/features.py), [training log](data/final_pass_pilot/adaptive/train.log) |
+| What did we select on validation? | [Protocol](data/commit_study/protocol.txt), [validation metrics](data/commit_study/validation/results.csv), [locked selection](data/commit_study/selection.json) |
+| Where are the outputs? | [Generated text, IDs and commit steps](data/commit_study/budgets/predictions), [scores](data/commit_study/budgets/results.csv), [paired intervals](data/commit_study/budgets/contrasts.csv) |
+| Can we audit the interpretation? | [Token counts](data/commit_study/budgets/hit_types.csv), [follow-up contrasts](data/ta_review/paired_checks.txt), [examples](data/commit_study/test/examples.json) |
+
+![Four evaluation metrics across decoding budgets](data/commit_study/budgets/trends.png)
 
 ## Milestone 1
 
@@ -27,13 +53,13 @@ one-shot decoding recovered 173. This pilot used one training seed.
 - [Exact reproduction commands for the sentence pilot](data/milestone1/matched/reproduce.txt) and [base environment setup](data/milestone1/reproduce.txt)
 - [Download the complete milestone evidence packet](data/milestone1/Milestone%201%20complete%20evidence.zip)
 
-## Setup
+## Original environment and multi-span sanity check
 
 Works on Apple Silicon (MPS), NVIDIA GPUs (CUDA, e.g. Colab/GCP), or CPU.
 
 ```bash
-git clone <repo-url>
-cd <repo>
+git clone --branch codex/final-project-handoff https://github.com/nav5554/nlpFinalProject.git
+cd nlpFinalProject
 python3 -m venv .venv && source .venv/bin/activate   # skip on Colab
 pip install -r requirements.txt
 

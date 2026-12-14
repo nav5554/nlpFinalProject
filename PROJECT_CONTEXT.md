@@ -1,3 +1,5 @@
+> **December 13 update.** Read [HANDOFF.md](HANDOFF.md) and [REPRODUCE.md](REPRODUCE.md) first. The notes below describe the original experiment and planned work. The final experiment uses a single whole sentence, 16 features and a fixed quota. The greedy answer-key policy is a diagnostic, not a proven upper bound. Historical random masks, shorter spans and whole sentences are different tasks.
+
 # Project Context: "When to Remove the Mask" (COMS 4705 Final Project)
 
 Arnav Sehgal & Tobias Thurston, Columbia COMS 4705 (NLP), Fall 2026.
